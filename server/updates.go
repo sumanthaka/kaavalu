@@ -13,11 +13,20 @@ import (
 	_ "golang.org/x/crypto/x509roots/fallback" // the image is FROM scratch: no CA certificates on disk
 )
 
+// apiVersion is this server's API version. Raise it when the app needs something
+// new from the server; keep changes backwards compatible for older apps (add
+// fields, don't rename or remove them).
+const apiVersion = 1
+
 // appRelease is version.json, published next to kaavalu.apk.
 type appRelease struct {
-	VersionCode int64  `json:"versionCode"`
-	VersionName string `json:"versionName"`
+	VersionCode  int64  `json:"versionCode"`
+	VersionName  string `json:"versionName"`
+	MinServerAPI int    `json:"minServerApi"` // oldest server API the app works with
 }
+
+// compatible reports whether this server can serve the app release.
+func (v appRelease) compatible() bool { return v.MinServerAPI <= apiVersion }
 
 func readRelease(dir string) (appRelease, error) {
 	var v appRelease
@@ -87,6 +96,12 @@ func fetchRelease(client *http.Client, repo, dir string) error {
 		return err
 	}
 	if have, err := readRelease(dir); err == nil && have.VersionCode >= latest.VersionCode {
+		return nil
+	}
+	if !latest.compatible() {
+		// Checked again every 6 hours, and at start after the server is updated.
+		log.Printf("app updates: %s is waiting for a server update (needs API %d, this server has %d)",
+			latest.VersionName, latest.MinServerAPI, apiVersion)
 		return nil
 	}
 	if err := download(client, urls["kaavalu.apk"], filepath.Join(tmp, "kaavalu.apk")); err != nil {
