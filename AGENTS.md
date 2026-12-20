@@ -61,3 +61,5 @@ place in the Compose tree:
   several GB of unused NVIDIA libraries.
 - Tests: `pytest -q` and `cd server && go test ./...`. Keep tests light; check
   changes on the real system instead.
+- CI: `.github/workflows/ci.yml` (Python and Go tests, every PR) and `app.yml`
+  (debug APK, only when `app/` changes). Neither uses the signing key.

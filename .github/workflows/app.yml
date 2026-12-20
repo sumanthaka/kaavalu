@@ -1,0 +1,43 @@
+# Builds the app (unsigned debug APK) when a pull request or push changes it.
+# No signing key is used, so pull requests from forks are safe to run.
+name: App build
+
+on:
+  pull_request:
+    paths: ["app/**", ".github/workflows/app.yml"]
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/app.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      NDK_VERSION: 27.2.12479018
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: app/tsbridge/go.mod
+          cache-dependency-path: app/tsbridge/go.sum
+      - name: Android NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+      - name: Tailscale bridge (gomobile)
+        working-directory: app/tsbridge
+        run: |
+          GOOS=android GOARCH=arm64 go vet ./
+          go install golang.org/x/mobile/cmd/gomobile golang.org/x/mobile/cmd/gobind
+          mkdir -p ../android/app/libs
+          gomobile bind -target=android/arm64 -androidapi 26 -o ../android/app/libs/tsbridge.aar .
+      - name: Build APK
+        working-directory: app/android
+        run: ./gradlew -q --no-daemon assembleDebug
