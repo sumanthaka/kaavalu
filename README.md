@@ -1,0 +1,138 @@
+# Kaavalu
+
+*Kaavalu* means "guard". It adds smart alerts and a simple family app on top of
+the NVR you already have. The NVR keeps recording as before; nothing here
+replaces it.
+
+- **Person and vehicle detection** (YOLO11n, runs on a CPU).
+- **Telegram alerts** with a photo, grouped by visit, plus warnings when a camera
+  or the detector stops.
+- **Android app**: live view, synced playback of all cameras, and a list of
+  detections. Tailscale is built into the app, so there is no VPN app to switch on.
+
+It is written for NVRs with Dahua-style RTSP and HTTP addresses, which many
+brands use. Other NVRs need their own addresses in `server/rtsp.go` and
+`server/nvr.go`.
+
+## How it fits together
+
+```
+cameras ─ NVR (records) ─┬─ detector (Python) ─→ Telegram
+                         │        └─ detections.sqlite3
+                         └─ server (Go) ←── Tailscale ──→ Android app
+```
+
+| Path | What it is |
+|---|---|
+| `main.py`, `person_detection/` | Detector and Telegram alerts |
+| `server/` | API and RTSP proxy to the NVR. The NVR password stays here |
+| `app/tsbridge/` | Go library that embeds Tailscale (tsnet) in the Android app |
+| `app/android/` | The app (Jetpack Compose, Media3) |
+| `tools/telegram_watchdog.py` | Cron job that reports a stopped detector |
+
+## Setting up the server
+
+Any always-on Linux machine on the same network as the NVR. You need Docker,
+Go and Tailscale.
+
+```bash
+cp .env.example .env      # cameras, NVR login, Tailscale address, Telegram
+(cd server && CGO_ENABLED=0 go build -ldflags="-s -w" -o cctv-server .)
+docker compose up -d --build
+```
+
+Cameras are one setting, `id:channel:name`, shared by the detector and the server:
+
+```
+CAMERAS=gate:1:Front Gate|garden:2:Garden
+```
+
+**Telegram:** create a bot with @BotFather, add it to a group, and put the token
+and the group's chat ID in `.env`. To be told when the detector stops, run the
+watchdog every minute from cron:
+
+```
+* * * * * cd /path/to/kaavalu && python3 tools/telegram_watchdog.py
+```
+
+## Building the app
+
+You need the Android SDK and NDK, JDK 17+, Go and `gomobile`.
+
+```bash
+# 1. The Tailscale bridge
+(cd app/tsbridge && mkdir -p ../android/app/libs && \
+  gomobile bind -target=android/arm64 -androidapi 26 -o ../android/app/libs/tsbridge.aar .)
+
+# 2. The APK
+(cd app/android && ./gradlew assembleDebug)
+```
+
+On first launch the app asks for the server's Tailscale address and a Tailscale
+auth key. After that it stays signed in.
+
+### Updates
+
+The server can offer new versions inside the app ("Update available" on the
+home screen). Create a signing key once and keep a backup: Android installs an
+update only if it is signed with the same key.
+
+```bash
+keytool -genkeypair -keystore kaavalu-release.jks -storetype PKCS12 \
+  -alias kaavalu -keyalg RSA -keysize 4096 -validity 36500 -dname CN=Kaavalu
+# then in app/android/local.properties (not in git):
+#   signing.store=/path/to/kaavalu-release.jks
+#   signing.password=<the password you chose>
+
+tools/publish_app.sh <server ssh host>   # build, sign and upload
+```
+
+## Security
+
+**The server has no login of its own.** Tailscale is its only protection:
+
+- Set `SERVER_LISTEN_HOST` to the server's Tailscale address. Never expose ports
+  8080 or 8554 to your LAN or the internet.
+- Give phones a tag and let that tag reach only those two ports. In your
+  Tailscale access controls:
+
+```json
+"tagOwners": { "tag:cctv-app": ["autogroup:admin"] },
+"grants": [
+  { "src": ["autogroup:member"], "dst": ["*"], "ip": ["*"] },
+  { "src": ["tag:cctv-app"], "dst": ["100.x.y.z"], "ip": ["tcp:8080", "tcp:8554"] }
+]
+```
+
+  Replace any default "allow all" rule, or tagged phones can still reach
+  everything.
+- Make setup keys with that tag. A lost phone can be removed from the Tailscale
+  admin page.
+- Secrets live only in `.env`. The detector keeps no images or video: it stores
+  time, camera, object type and confidence.
+
+## Settings worth knowing
+
+- `MAX_PLAYBACKS` (default 4): how many recordings may play at once, across all
+  devices. Small NVRs can restart when asked for too many. With more cameras
+  than this, the app plays that many and the rest show "Tap to play".
+- `NVR_TIMEZONE` and `ALERT_TIMEZONE` (default UTC): the NVR clock's zone and
+  the zone used in alert messages.
+
+## Tests
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt pytest
+pytest -q
+```
+
+## Contributing
+
+Issues, forks and pull requests are welcome.
+
+## License
+
+[GNU AGPL v3](LICENSE). You may use, change and share it. If you distribute a
+modified version, or run one as a service for others, you must publish your
+source under the same license.

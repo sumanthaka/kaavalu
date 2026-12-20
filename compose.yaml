@@ -1,0 +1,67 @@
+services:
+  detector:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cctv-detector
+    restart: unless-stopped
+    environment:
+      # Cameras: one list shared with the server (id:channel:name|...); see .env.example.
+      CAMERAS: ${CAMERAS:-}
+      NVR_HOST: ${NVR_HOST:-}
+      NVR_ONVIF_USERNAME: ${NVR_ONVIF_USERNAME:-}
+      NVR_ONVIF_PASSWORD: ${NVR_ONVIF_PASSWORD:-}
+      DETECT_SUBTYPE: ${DETECT_SUBTYPE:-1}
+      # Without CAMERAS: explicit stream URLs (e.g. a webcam or a non-NVR camera).
+      VIDEO_SOURCES: ${VIDEO_SOURCES:-}
+      CAMERA_IDS: ${CAMERA_IDS:-}
+      DETECTION_RETENTION_DAYS: ${DETECTION_RETENTION_DAYS:-30}
+      HEARTBEAT_INTERVAL_SECONDS: ${HEARTBEAT_INTERVAL_SECONDS:-60}
+      CAMERA_HEALTH_TIMEOUT_SECONDS: ${CAMERA_HEALTH_TIMEOUT_SECONDS:-15}
+      VIDEO_SOURCE: ${VIDEO_SOURCE:-0}
+      CAMERA_ID: ${CAMERA_ID:-webcam-0}
+      MODEL_PATH: ${MODEL_PATH:-yolo11n.pt}
+      CONFIDENCE_THRESHOLD: ${CONFIDENCE_THRESHOLD:-0.5}
+      COOLDOWN_SECONDS: ${COOLDOWN_SECONDS:-10}
+      HEADLESS: ${HEADLESS:-true}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      ALERT_GROUP_SECONDS: ${ALERT_GROUP_SECONDS:-180}
+      CAMERA_OFFLINE_ALERT_SECONDS: ${CAMERA_OFFLINE_ALERT_SECONDS:-300}
+      ALERT_TIMEZONE: ${ALERT_TIMEZONE:-UTC}
+    volumes:
+      - ./detector-data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  # App backend: JSON API (8080) and RTSP proxy to the NVR (8554), on the Tailscale address only.
+  # Build the binary first: cd server && CGO_ENABLED=0 go build -ldflags="-s -w" -o cctv-server .
+  server:
+    build: ./server
+    container_name: cctv-server
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      NVR_HOST: ${NVR_HOST:-}
+      NVR_ONVIF_USERNAME: ${NVR_ONVIF_USERNAME:-}
+      NVR_ONVIF_PASSWORD: ${NVR_ONVIF_PASSWORD:-}
+      # Time zone the NVR's clock is set to; playback addresses use NVR local time.
+      NVR_TIMEZONE: ${NVR_TIMEZONE:-UTC}
+      # Recordings the NVR may play at once, across all phones. Raise with care.
+      MAX_PLAYBACKS: ${MAX_PLAYBACKS:-4}
+      CAMERAS: ${CAMERAS:-}
+      LISTEN_HOST: ${SERVER_LISTEN_HOST:-}
+      DETECTION_DB_PATH: /data/detections.sqlite3
+      APP_DIR: /app-release
+    volumes:
+      - ./detector-data:/data
+      # App updates, uploaded by tools/publish_app.sh; offered to the app in-app.
+      - ./app-release:/app-release:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

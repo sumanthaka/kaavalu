@@ -1,0 +1,15 @@
+.git
+.gitignore
+.dockerignore
+.env
+.env.*
+.pytest_cache
+__pycache__
+*.py[cod]
+models
+*.pt
+*.mp4
+*.avi
+*.mkv
+tests
+README.md
