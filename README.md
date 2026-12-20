@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/icon.png" width="128" alt="Kaavalu app icon"></p>
+
 # Kaavalu
 
 *Kaavalu* means "guard". It adds smart alerts and a simple family app on top of
