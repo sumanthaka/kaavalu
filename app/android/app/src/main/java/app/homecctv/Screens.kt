@@ -477,13 +477,13 @@ fun PlaybackScreen(
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    // Jumps show the new time at once but only reconnect the videos 0.7 s after the last
+    // Jumps show the new time at once but only reconnect the videos 1 s after the last
     // press or swipe, so tapping "+10 s" five times opens one set of recordings, not five.
     // (Opening too many at once made the NVR restart.)
     var pending by remember { mutableStateOf<Instant?>(null) }
     LaunchedEffect(pending) {
         val target = pending ?: return@LaunchedEffect
-        delay(700)
+        delay(1_000)
         start = target
         pending = null
     }
@@ -653,8 +653,12 @@ fun PlaybackScreen(
         }
         Spacer(Modifier.height(12.dp))
         // Jump between detections: usually what you want when checking who came.
-        val previous = events.filter { it.time.isBefore(playing.minusSeconds(15)) }.maxByOrNull { it.time }
-        val next = events.filter { it.time.isAfter(playing.plusSeconds(5)) }.minByOrNull { it.time }
+        // An event jump lands 10 s before the event, so count from that event, not from
+        // the landing point: otherwise Next picks the same event again until the video has
+        // played for a while, and repeated taps go nowhere.
+        val shown = playing.plusSeconds(10)
+        val previous = events.filter { it.time.isBefore(shown.minusSeconds(1)) }.maxByOrNull { it.time }
+        val next = events.filter { it.time.isAfter(shown.plusSeconds(1)) }.minByOrNull { it.time }
         val eventButton = ButtonDefaults.buttonColors(
             containerColor = Brand.SurfaceHigh, contentColor = Color.White,
             disabledContainerColor = Brand.Surface, disabledContentColor = Brand.TextMuted.copy(alpha = 0.6f),
@@ -686,7 +690,9 @@ fun PlaybackScreen(
                 FilterChip(
                     selected = playing.atZone(zone).toLocalDate() == day && hour in h until h + 2,
                     enabled = at.isBefore(Instant.now()),
-                    onClick = { jump(at) },
+                    // A few seconds past the hour: some cameras' hourly recording files
+                    // start at :00:01, and the NVR can't start playback in a file's last second.
+                    onClick = { jump(at.plusSeconds(5)) },
                     label = { Text(at.atZone(zone).format(DateTimeFormatter.ofPattern("h a"))) },
                     shape = RoundedCornerShape(50),
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Brand.Navy, selectedLabelColor = Color.White),
