@@ -41,6 +41,11 @@ place in the Compose tree:
   `app/android/local.properties`). Losing the key means every device must
   uninstall and set up again. CI signs releases from the `KAAVALU_KEYSTORE`
   secrets; only tag pushes run that workflow.
+- Server API: `apiVersion` in `server/updates.go`; the app's minimum is
+  `kaavalu.minServerApi` in `app/android/gradle.properties`. When the app starts
+  needing something new from the server, raise both and deploy the server
+  first: servers hold back app releases they can't serve. Server changes stay
+  backwards compatible with older apps (add fields; don't rename or remove).
 - Releases: push a tag `vYYYY.MM.DD` on `main`. Servers fetch the newest
   release every 6 hours; versionCode is build time in minutes, so newer always
   wins.

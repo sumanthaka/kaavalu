@@ -8,6 +8,7 @@ package main
 import (
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"log"
 	"net"
 	"net/http"
@@ -142,6 +143,10 @@ func (s *server) routes() http.Handler {
 	// App updates: tools/publish_app.sh uploads kaavalu.apk and version.json here.
 	mux.HandleFunc("GET /api/app", func(w http.ResponseWriter, r *http.Request) {
 		v, err := readRelease(s.appDir)
+		if err == nil && !v.compatible() {
+			log.Printf("app updates: not offering %s: needs server API %d, this server has %d", v.VersionName, v.MinServerAPI, apiVersion)
+			err = fmt.Errorf("needs a newer server")
+		}
 		if err != nil {
 			writeJSON(w, 404, map[string]any{"error": "no app published"})
 			return
@@ -153,7 +158,7 @@ func (s *server) routes() http.Handler {
 		http.ServeFile(w, r, filepath.Join(s.appDir, "kaavalu.apk"))
 	})
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, 200, map[string]any{"ok": true, "time": time.Now().UTC()})
+		writeJSON(w, 200, map[string]any{"ok": true, "api": apiVersion, "time": time.Now().UTC()})
 	})
 	mux.HandleFunc("GET /api/cameras", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"cameras": s.cams, "maxPlaybacks": s.maxPlaybacks})

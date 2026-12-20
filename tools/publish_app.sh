@@ -16,10 +16,11 @@ grep -q '^signing.store=' local.properties 2>/dev/null ||
 
 ./gradlew -q assembleRelease
 out=app/build/outputs/apk/release
-python3 - "$out/output-metadata.json" > "$out/version.json" <<'PY'
+python3 - "$out/output-metadata.json" gradle.properties > "$out/version.json" <<'PY'
 import json, sys
 e = json.load(open(sys.argv[1]))["elements"][0]
-print(json.dumps({"versionCode": e["versionCode"], "versionName": e["versionName"]}))
+api = next(l.split("=", 1)[1].strip() for l in open(sys.argv[2]) if l.startswith("kaavalu.minServerApi="))
+print(json.dumps({"versionCode": e["versionCode"], "versionName": e["versionName"], "minServerApi": int(api)}))
 PY
 
 ssh "$host" "mkdir -p '$dir/app-release'"
