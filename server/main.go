@@ -141,12 +141,8 @@ func (s *server) routes() http.Handler {
 	mux := http.NewServeMux()
 	// App updates: tools/publish_app.sh uploads kaavalu.apk and version.json here.
 	mux.HandleFunc("GET /api/app", func(w http.ResponseWriter, r *http.Request) {
-		var v struct {
-			VersionCode int64  `json:"versionCode"`
-			VersionName string `json:"versionName"`
-		}
-		b, err := os.ReadFile(filepath.Join(s.appDir, "version.json"))
-		if err != nil || json.Unmarshal(b, &v) != nil || v.VersionCode == 0 {
+		v, err := readRelease(s.appDir)
+		if err != nil {
 			writeJSON(w, 404, map[string]any{"error": "no app published"})
 			return
 		}
@@ -280,6 +276,10 @@ func main() {
 		log.Fatalf("MAX_PLAYBACKS must be a whole number of at least 1")
 	}
 	s := &server{cams: cams, nvr: nvr, db: db, maxPlaybacks: maxPlaybacks, appDir: env("APP_DIR", "/app-release")}
+
+	if repo := env("APP_UPDATES_REPO", ""); repo != "" {
+		go followReleases(repo, s.appDir)
+	}
 
 	go func() {
 		ln := listen(net.JoinHostPort(host, env("RTSP_PORT", "8554")))

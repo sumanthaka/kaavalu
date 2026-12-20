@@ -39,7 +39,11 @@ place in the Compose tree:
   built into the APK. Examples use `100.x.y.z` and `192.168.1.50`.
 - The release signing key and its password stay outside git (`signing.*` in
   `app/android/local.properties`). Losing the key means every device must
-  uninstall and set up again.
+  uninstall and set up again. CI signs releases from the `KAAVALU_KEYSTORE`
+  secrets; only tag pushes run that workflow.
+- Releases: push a tag `vYYYY.MM.DD` on `main`. Servers fetch the newest
+  release every 6 hours; versionCode is build time in minutes, so newer always
+  wins.
 - Never print RTSP URLs with credentials in logs or output.
 
 ## Building

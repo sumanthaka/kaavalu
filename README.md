@@ -73,19 +73,27 @@ auth key. After that it stays signed in.
 
 ### Updates
 
-The server can offer new versions inside the app ("Update available" on the
-home screen). Create a signing key once and keep a backup: Android installs an
-update only if it is signed with the same key.
+The server offers new versions inside the app ("Update available" on the home
+screen, checked each time the app opens). It gets them from:
+
+- **GitHub releases** (`APP_UPDATES_REPO`, default `sumanthaka/kaavalu`), checked
+  every 6 hours. Pushing a tag like `v2026.12.21` builds, signs and publishes a
+  release (`.github/workflows/release.yml`).
+- **Your own builds**, uploaded with `tools/publish_app.sh <server ssh host>`.
+
+The newest version wins. Android installs an update only if it is signed with
+the same key as the installed app, so keep a backup of the key. To sign your
+own builds (e.g. in a fork), create a key once:
 
 ```bash
 keytool -genkeypair -keystore kaavalu-release.jks -storetype PKCS12 \
   -alias kaavalu -keyalg RSA -keysize 4096 -validity 36500 -dname CN=Kaavalu
-# then in app/android/local.properties (not in git):
-#   signing.store=/path/to/kaavalu-release.jks
-#   signing.password=<the password you chose>
-
-tools/publish_app.sh <server ssh host>   # build, sign and upload
 ```
+
+Then either set `signing.store` and `signing.password` in
+`app/android/local.properties` (not in git), or add the repository secrets
+`KAAVALU_KEYSTORE` (the file, base64) and `KAAVALU_KEYSTORE_PASSWORD`, and point
+`APP_UPDATES_REPO` at your fork.
 
 ## Security
 

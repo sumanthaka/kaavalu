@@ -2,7 +2,10 @@ module homecctv/server
 
 go 1.27.5
 
-require modernc.org/sqlite v1.64.0
+require (
+	golang.org/x/crypto/x509roots/fallback v0.0.0-20261216131220-24b868333c62
+	modernc.org/sqlite v1.64.0
+)
 
 require (
 	github.com/dustin/go-humanize v1.1.0 // indirect

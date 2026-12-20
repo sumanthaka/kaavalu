@@ -1,0 +1,89 @@
+# Pushing a tag like v2026.12.21 builds a signed APK and publishes it as a GitHub
+# release (kaavalu.apk + version.json). Servers pick up new releases and offer
+# them in the app.
+#
+# Repository secrets (Settings → Secrets and variables → Actions):
+#   KAAVALU_KEYSTORE           the release keystore, base64-encoded
+#   KAAVALU_KEYSTORE_PASSWORD  its password
+name: Release APK
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      NDK_VERSION: 27.2.12479018
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: app/tsbridge/go.mod
+          cache-dependency-path: app/tsbridge/go.sum
+
+      - name: Android NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Tailscale bridge (gomobile)
+        working-directory: app/tsbridge
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile golang.org/x/mobile/cmd/gobind
+          mkdir -p ../android/app/libs
+          gomobile bind -target=android/arm64 -androidapi 26 -ldflags="-s -w" \
+            -o ../android/app/libs/tsbridge.aar .
+
+      - name: Signing key
+        env:
+          KEYSTORE: ${{ secrets.KAAVALU_KEYSTORE }}
+          PASSWORD: ${{ secrets.KAAVALU_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
+            echo "::error::Set the KAAVALU_KEYSTORE and KAAVALU_KEYSTORE_PASSWORD secrets"; exit 1
+          fi
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/kaavalu.jks"
+          {
+            echo "sdk.dir=$ANDROID_HOME"
+            echo "signing.store=$RUNNER_TEMP/kaavalu.jks"
+            echo "signing.password=$PASSWORD"
+          } > app/android/local.properties
+
+      - name: Build APK
+        working-directory: app/android
+        run: |
+          ./gradlew -q --no-daemon assembleRelease
+          out=app/build/outputs/apk/release
+          python3 - "$out/output-metadata.json" > "$RUNNER_TEMP/version.json" <<'PY'
+          import json, sys
+          e = json.load(open(sys.argv[1]))["elements"][0]
+          print(json.dumps({"versionCode": e["versionCode"], "versionName": e["versionName"]}))
+          PY
+          cp "$out/app-release.apk" "$RUNNER_TEMP/kaavalu.apk"
+          # Refuse to publish anything not signed with the Kaavalu key.
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs "$RUNNER_TEMP/kaavalu.apk" | grep -q "DN: CN=Kaavalu"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          sha256sum kaavalu.apk > kaavalu.apk.sha256
+          gh release create "$GITHUB_REF_NAME" kaavalu.apk version.json kaavalu.apk.sha256 \
+            --repo "$GITHUB_REPOSITORY" --title "Kaavalu $GITHUB_REF_NAME" --generate-notes
+
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/kaavalu.jks" app/android/local.properties
