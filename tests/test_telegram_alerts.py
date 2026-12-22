@@ -1,3 +1,4 @@
+import json
 import logging
 from datetime import datetime, timedelta, timezone
 
@@ -177,3 +178,13 @@ def test_short_outages_are_silent() -> None:
     health.update("gate", False, start)
     health.update("gate", True, start + timedelta(seconds=60))
     assert queued(alerts) == []
+
+
+def test_alerts_link_to_the_recording_when_a_watch_link_is_set() -> None:
+    alerts = make_alerts()
+    alerts.watch_link = "https://example.org/open/"
+    t = datetime(2026, 12, 20, 2, 35, tzinfo=timezone.utc)
+    alerts.observe("gate", ["person"], t, lambda: b"jpeg")
+    (photo,) = queued(alerts)
+    button = json.loads(photo.data["reply_markup"])["inline_keyboard"][0][0]
+    assert button["url"] == f"https://example.org/open/#camera=gate&t={int(t.timestamp())}"

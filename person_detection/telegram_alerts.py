@@ -7,6 +7,7 @@ nothing is written to disk. The bot token is never logged.
 
 from __future__ import annotations
 
+import json
 import logging
 import queue
 import threading
@@ -14,6 +15,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Callable
+from urllib.parse import quote
 
 import requests
 
@@ -97,6 +99,7 @@ class TelegramAlerts:
         clock: Callable[[], float] = time.monotonic,
         max_job_age_seconds: float = 1800.0,
         start_worker: bool = True,
+        watch_link: str = "",
     ) -> None:
         if not token or not chat_id:
             raise ValueError("token and chat_id are required")
@@ -108,6 +111,9 @@ class TelegramAlerts:
         self.session = session or requests.Session()
         self.clock = clock
         self.max_job_age_seconds = max_job_age_seconds
+        # Base URL of the page that opens the app at a recording (docs/open/ on GitHub Pages).
+        # Camera and time go after "#", so they never reach the page's server.
+        self.watch_link = watch_link
         self._visits: dict[str, _Visit] = {}
         self._queue: queue.Queue[_Job | None] = queue.Queue(maxsize=50)
         self._worker: threading.Thread | None = None
@@ -164,10 +170,12 @@ class TelegramAlerts:
                 details.append(f"up to {_count(visit.max_people, 'person', 'people')} at once")
             if visit.vehicle_labels:
                 details.append("vehicles: " + ", ".join(sorted(visit.vehicle_labels)))
-            self.message(
-                f"📋 {self.camera_name(camera_id)}: activity {start:%-I:%M} – {end:%-I:%M %p} ({minutes} min)\n"
-                + " · ".join(details).capitalize()
-            )
+            self._enqueue(_Job("sendMessage", {
+                "chat_id": self.chat_id,
+                "text": f"📋 {self.camera_name(camera_id)}: activity {start:%-I:%M} – {end:%-I:%M %p} ({minutes} min)\n"
+                + " · ".join(details).capitalize(),
+                **self._watch_button(camera_id, visit.start_moment),
+            }))
 
     def _photo(self, camera_id: str, people: int, vehicles: list[str], moment: datetime, snapshot) -> None:
         parts = []
@@ -180,11 +188,19 @@ class TelegramAlerts:
             else:
                 parts.append(f"🚗 {len(vehicles)} vehicles")
         caption = f"{' and '.join(parts)} at {self.camera_name(camera_id)}\n🕓 {format_time(moment, self.tz)}"
+        button = self._watch_button(camera_id, moment)
         jpeg = snapshot()
         if jpeg:
-            self._enqueue(_Job("sendPhoto", {"chat_id": self.chat_id, "caption": caption}, jpeg))
+            self._enqueue(_Job("sendPhoto", {"chat_id": self.chat_id, "caption": caption, **button}, jpeg))
         else:
-            self._enqueue(_Job("sendMessage", {"chat_id": self.chat_id, "text": caption}))
+            self._enqueue(_Job("sendMessage", {"chat_id": self.chat_id, "text": caption, **button}))
+
+    def _watch_button(self, camera_id: str, moment: datetime) -> dict[str, str]:
+        """A "Watch recording" button that opens the app at this camera and moment."""
+        if not self.watch_link:
+            return {}
+        url = f"{self.watch_link}#camera={quote(camera_id)}&t={int(moment.timestamp())}"
+        return {"reply_markup": json.dumps({"inline_keyboard": [[{"text": "▶ Watch recording", "url": url}]]})}
 
     def camera_offline(self, camera_id: str, since: datetime) -> None:
         self.message(
