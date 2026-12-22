@@ -136,35 +136,99 @@ func (n *NVR) get(pathAndQuery string) (string, error) {
 	return string(body), err
 }
 
-// EarliestRecording returns the start of the oldest recording on a channel (1-based).
-func (n *NVR) EarliestRecording(channel int) (time.Time, error) {
+// recording is one file in the NVR's recording search.
+type recording struct{ Start, End time.Time }
+
+// findRecordings searches a channel (1-based) for recordings between from and
+// to, returning at most count files, oldest first.
+func (n *NVR) findRecordings(channel int, from, to time.Time, count int) ([]recording, error) {
 	body, err := n.get("/cgi-bin/mediaFileFind.cgi?action=factory.create")
 	if err != nil {
-		return time.Time{}, err
+		return nil, err
 	}
 	object := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(body), "result="))
 	defer func() {
 		n.get("/cgi-bin/mediaFileFind.cgi?action=close&object=" + object)
 		n.get("/cgi-bin/mediaFileFind.cgi?action=destroy&object=" + object)
 	}()
-	now := time.Now().In(nvrZone)
 	q := url.Values{}
 	q.Set("action", "findFile")
 	q.Set("object", object)
 	q.Set("condition.Channel", fmt.Sprint(channel))
-	q.Set("condition.StartTime", now.AddDate(0, 0, -120).Format("2006-01-02 15:04:05"))
-	q.Set("condition.EndTime", now.Format("2006-01-02 15:04:05"))
+	q.Set("condition.StartTime", from.In(nvrZone).Format("2006-01-02 15:04:05"))
+	q.Set("condition.EndTime", to.In(nvrZone).Format("2006-01-02 15:04:05"))
 	if _, err := n.get("/cgi-bin/mediaFileFind.cgi?" + strings.ReplaceAll(q.Encode(), "+", "%20")); err != nil {
-		return time.Time{}, err
+		// The NVR answers an empty search with an error.
+		return nil, nil
 	}
-	body, err = n.get("/cgi-bin/mediaFileFind.cgi?action=findNextFile&object=" + object + "&count=1")
+	body, err = n.get(fmt.Sprintf("/cgi-bin/mediaFileFind.cgi?action=findNextFile&object=%s&count=%d", object, count))
+	if err != nil {
+		return nil, err
+	}
+	return parseRecordings(body), nil
+}
+
+// parseRecordings reads items[N].StartTime / items[N].EndTime from a findNextFile answer.
+func parseRecordings(body string) []recording {
+	byIndex := map[int]*recording{}
+	var order []int
+	for _, line := range strings.Split(body, "\n") {
+		key, value, ok := strings.Cut(strings.TrimSpace(line), "=")
+		if !ok || !strings.HasPrefix(key, "items[") {
+			continue
+		}
+		var i int
+		var field string
+		if _, err := fmt.Sscanf(key, "items[%d].%s", &i, &field); err != nil {
+			continue
+		}
+		t, err := time.ParseInLocation("2006-01-02 15:04:05", value, nvrZone)
+		if err != nil || (field != "StartTime" && field != "EndTime") {
+			continue
+		}
+		r := byIndex[i]
+		if r == nil {
+			r = &recording{}
+			byIndex[i] = r
+			order = append(order, i)
+		}
+		if field == "StartTime" {
+			r.Start = t
+		} else {
+			r.End = t
+		}
+	}
+	out := make([]recording, 0, len(order))
+	for _, i := range order {
+		out = append(out, *byIndex[i])
+	}
+	return out
+}
+
+// EarliestRecording returns the start of the oldest recording on a channel (1-based).
+func (n *NVR) EarliestRecording(channel int) (time.Time, error) {
+	now := time.Now()
+	files, err := n.findRecordings(channel, now.AddDate(0, 0, -120), now, 1)
 	if err != nil {
 		return time.Time{}, err
 	}
-	for _, line := range strings.Split(body, "\n") {
-		if v, ok := strings.CutPrefix(strings.TrimSpace(line), "items[0].StartTime="); ok {
-			return time.ParseInLocation("2006-01-02 15:04:05", v, nvrZone)
+	if len(files) == 0 {
+		return time.Time{}, fmt.Errorf("no recordings found on channel %d", channel)
+	}
+	return files[0].Start, nil
+}
+
+// LatestRecording returns how far the newest recording on a channel reaches.
+// The file being recorded ends "now", so a time well in the past means the
+// channel has stopped recording. Zero if nothing was recorded in the last 6 hours.
+func (n *NVR) LatestRecording(channel int) (time.Time, error) {
+	now := time.Now()
+	files, err := n.findRecordings(channel, now.Add(-6*time.Hour), now, 10)
+	var latest time.Time
+	for _, f := range files {
+		if f.End.After(latest) {
+			latest = f.End
 		}
 	}
-	return time.Time{}, fmt.Errorf("no recordings found on channel %d", channel)
+	return latest, err
 }
