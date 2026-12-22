@@ -47,7 +47,7 @@ place in the Compose tree:
   first: servers hold back app releases they can't serve. Server changes stay
   backwards compatible with older apps (add fields; don't rename or remove).
 - Releases: push a tag `vYYYY.MM.DD` on `main`. Servers fetch the newest
-  release every 6 hours; versionCode is build time in minutes, so newer always
+  release every 2 hours; versionCode is build time in minutes, so newer always
   wins.
 - Never print RTSP URLs with credentials in logs or output.
 

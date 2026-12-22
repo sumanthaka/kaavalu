@@ -41,7 +41,7 @@ func readRelease(dir string) (appRelease, error) {
 }
 
 // followReleases keeps dir up to date with the latest GitHub release of repo
-// (e.g. "sumanthaka/kaavalu"), checking every 6 hours. A release replaces the local
+// (e.g. "sumanthaka/kaavalu"), checking every 2 hours. A release replaces the local
 // APK only if it is newer, so builds uploaded with tools/publish_app.sh are kept.
 // Android itself refuses an update signed with a different key.
 func followReleases(repo, dir string) {
@@ -50,7 +50,7 @@ func followReleases(repo, dir string) {
 		if err := fetchRelease(client, repo, dir); err != nil {
 			log.Printf("app updates: %v", err)
 		}
-		time.Sleep(6 * time.Hour)
+		time.Sleep(2 * time.Hour)
 	}
 }
 
@@ -99,7 +99,7 @@ func fetchRelease(client *http.Client, repo, dir string) error {
 		return nil
 	}
 	if !latest.compatible() {
-		// Checked again every 6 hours, and at start after the server is updated.
+		// Checked again every 2 hours, and at start after the server is updated.
 		log.Printf("app updates: %s is waiting for a server update (needs API %d, this server has %d)",
 			latest.VersionName, latest.MinServerAPI, apiVersion)
 		return nil
