@@ -13,10 +13,20 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- kaavalu://open?camera=gate&t=<unix seconds>: the "Watch recording" button in
+                 Telegram alerts, through docs/open/. singleTask keeps one copy of the app, so a
+                 link never starts a second set of videos. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="kaavalu" android:host="open" />
             </intent-filter>
         </activity>
     </application>

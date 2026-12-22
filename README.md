@@ -8,7 +8,8 @@ replaces it.
 
 - **Person and vehicle detection** (YOLO11n, runs on a CPU).
 - **Telegram alerts** with a photo, grouped by visit, plus warnings when a camera
-  or the detector stops.
+  or the detector stops. Each alert's **Watch recording** button opens the app at
+  that camera, just before the detection.
 - **Android app**: live view, synced playback of all cameras, and a list of
   detections. Tailscale is built into the app, so there is no VPN app to switch on.
 
@@ -50,8 +51,12 @@ CAMERAS=gate:1:Front Gate|garden:2:Garden
 ```
 
 **Telegram:** create a bot with @BotFather, add it to a group, and put the token
-and the group's chat ID in `.env`. To be told when the detector stops, run the
-watchdog every minute from cron:
+and the group's chat ID in `.env`. The **Watch recording** button goes through
+`docs/open/` on GitHub Pages, which only hands the camera and time to the app
+(they never reach the server). To use it, turn on Pages for your repo (Settings →
+Pages → branch `main`, folder `/docs`) and set `ALERT_WATCH_LINK` to
+`https://<github user>.github.io/<repo>/open/`. Without it, alerts have no button. To be told when the detector stops, run the watchdog every
+minute from cron:
 
 ```
 * * * * * cd /path/to/kaavalu && python3 tools/telegram_watchdog.py

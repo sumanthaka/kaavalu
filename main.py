@@ -42,6 +42,7 @@ def make_telegram_alerts() -> TelegramAlerts | None:
         camera_names=camera_names(),
         group_seconds=float(os.getenv("ALERT_GROUP_SECONDS", "180")),
         tz=alert_timezone(os.getenv("ALERT_TIMEZONE", "UTC")),
+        watch_link=os.getenv("ALERT_WATCH_LINK", ""),
     )
 
 

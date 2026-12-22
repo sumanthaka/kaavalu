@@ -29,6 +29,9 @@ services:
       ALERT_GROUP_SECONDS: ${ALERT_GROUP_SECONDS:-180}
       CAMERA_OFFLINE_ALERT_SECONDS: ${CAMERA_OFFLINE_ALERT_SECONDS:-300}
       ALERT_TIMEZONE: ${ALERT_TIMEZONE:-UTC}
+      # Page behind each alert's "Watch recording" button (docs/open/ on your GitHub
+      # Pages). Not set: alerts have no button.
+      ALERT_WATCH_LINK: ${ALERT_WATCH_LINK:-}
     volumes:
       - ./detector-data:/data
     logging:

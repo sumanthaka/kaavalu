@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Open in Kaavalu</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b1714; color: #e8f0ec;
+         font: 17px/1.5 system-ui, sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
+  main { max-width: 26rem; }
+  img { width: 96px; height: 96px; border-radius: 22px; }
+  h1 { font-size: 26px; margin: 16px 0 8px; }
+  a.button { display: inline-block; margin: 18px 0 10px; padding: 14px 28px; border-radius: 999px; background: #3c8cdc;
+             color: #fff; font-weight: 600; text-decoration: none; }
+  p { color: #9fb3ab; margin: 6px 0; }
+  p a { color: #bfe89a; }
+</style>
+</head>
+<body>
+<main>
+  <img src="../icon.png" alt="">
+  <h1 id="title">Opening Kaavalu…</h1>
+  <a class="button" id="open" href="#">Open the recording</a>
+  <p id="note">If nothing happens, tap the button. In Telegram, you can also choose "Open in browser".</p>
+  <p>No Kaavalu yet? <a href="https://github.com/sumanthaka/kaavalu/releases/latest">Get the app</a>.</p>
+</main>
+<script>
+  // Alerts link here with #camera=<id>&t=<unix seconds>. The part after "#" never
+  // leaves the phone; it is handed to the app as kaavalu://open?camera=…&t=…
+  const params = new URLSearchParams(location.hash.slice(1));
+  const camera = params.get("camera") || "";
+  const t = params.get("t") || "";
+  const button = document.getElementById("open");
+  if (/^[A-Za-z0-9_-]{1,40}$/.test(camera) && /^\d{9,11}$/.test(t)) {
+    const fallback = encodeURIComponent("https://github.com/sumanthaka/kaavalu/releases/latest");
+    const target = "intent://open?camera=" + camera + "&t=" + t +
+      "#Intent;scheme=kaavalu;package=app.homecctv;S.browser_fallback_url=" + fallback + ";end";
+    button.href = target;
+    location.href = target;
+  } else {
+    document.getElementById("title").textContent = "This link is incomplete";
+    document.getElementById("note").textContent = "Open Kaavalu and find the event in the Events tab.";
+    button.remove();
+  }
+</script>
+</body>
+</html>

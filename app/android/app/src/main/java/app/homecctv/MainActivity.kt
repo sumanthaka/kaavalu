@@ -66,8 +66,25 @@ private sealed interface Screen {
     data class Playback(val focus: Camera?, val start: Instant, val from: Screen) : Screen
 }
 
+// A moment to open from a Telegram alert: kaavalu://open?camera=gate&t=<unix seconds>.
+private data class WatchLink(val camera: String, val at: Instant)
+
+private fun watchLink(intent: android.content.Intent?): WatchLink? {
+    val uri = intent?.data?.takeIf { it.scheme == "kaavalu" && it.host == "open" } ?: return null
+    val camera = uri.getQueryParameter("camera") ?: return null
+    val seconds = uri.getQueryParameter("t")?.toLongOrNull() ?: return null
+    return WatchLink(camera, Instant.ofEpochSecond(seconds))
+}
+
 class MainActivity : ComponentActivity() {
     private var installStatus: android.content.BroadcastReceiver? = null
+    private var link by mutableStateOf<WatchLink?>(null)
+
+    // singleTask: a link that arrives while the app is open comes here, not to a new copy.
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        watchLink(intent)?.let { link = it }
+    }
 
     override fun onDestroy() {
         installStatus?.let { unregisterReceiver(it) }
@@ -77,6 +94,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         installStatus = Updates.register(this)
+        if (savedInstanceState == null) link = watchLink(intent)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.Transparent.toArgb()),
             navigationBarStyle = SystemBarStyle.dark(Brand.Background.toArgb()),
@@ -84,14 +102,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             HomeCctvTheme {
                 // Surface sets white as the default text/icon colour on every screen.
-                Surface(Modifier.fillMaxSize(), color = Brand.Background, contentColor = Color.White) { App() }
+                Surface(Modifier.fillMaxSize(), color = Brand.Background, contentColor = Color.White) {
+                    App(link, onLinkOpened = { link = null })
+                }
             }
         }
     }
 }
 
 @Composable
-private fun App() {
+private fun App(link: WatchLink?, onLinkOpened: () -> Unit) {
     val context = LocalContext.current
     var needsSetup by remember { mutableStateOf(Tailnet.needsSetup(context)) }
     if (needsSetup) {
@@ -123,6 +143,15 @@ private fun App() {
 
     var screen by remember { mutableStateOf<Screen>(Screen.Home) }
     var tab by remember { mutableIntStateOf(0) }
+    // Open the alert's camera 10 s before the detection, as Next event does. An unknown
+    // camera (renamed since the alert) opens all cameras at that moment.
+    LaunchedEffect(link) {
+        val l = link ?: return@LaunchedEffect
+        // Not later than 20 s ago: the NVR needs a moment to have the recording ready.
+        val start = minOf(l.at.minusSeconds(10), Instant.now().minusSeconds(20))
+        screen = Screen.Playback(cams.find { it.id == l.camera }, start, Screen.Home)
+        onLinkOpened()
+    }
     BackHandler(enabled = screen != Screen.Home) {
         screen = (screen as? Screen.Playback)?.from ?: Screen.Home
     }
