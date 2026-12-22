@@ -79,7 +79,7 @@ The server offers new versions inside the app ("Update available" on the home
 screen, checked each time the app opens). It gets them from:
 
 - **GitHub releases** (`APP_UPDATES_REPO`, default `sumanthaka/kaavalu`), checked
-  every 6 hours. Pushing a tag like `v2026.12.21` builds, signs and publishes a
+  every 2 hours. Pushing a tag like `v2026.12.21` builds, signs and publishes a
   release (`.github/workflows/release.yml`).
 - **Your own builds**, uploaded with `tools/publish_app.sh <server ssh host>`.
 

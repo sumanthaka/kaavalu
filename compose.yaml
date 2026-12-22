@@ -56,7 +56,7 @@ services:
       LISTEN_HOST: ${SERVER_LISTEN_HOST:-}
       DETECTION_DB_PATH: /data/detections.sqlite3
       APP_DIR: /app-release
-      # Offer new GitHub releases of the app in-app (checked every 6 hours).
+      # Offer new GitHub releases of the app in-app (checked every 2 hours).
       # Leave empty to use only builds uploaded with tools/publish_app.sh.
       APP_UPDATES_REPO: ${APP_UPDATES_REPO:-sumanthaka/kaavalu}
     volumes:
