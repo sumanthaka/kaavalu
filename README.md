@@ -10,8 +10,9 @@ replaces it.
 - **Telegram alerts** with a photo, grouped by visit, plus warnings when a camera
   or the detector stops. Each alert's **Watch recording** button opens the app at
   that camera, just before the detection.
-- **Android app**: live view, synced playback of all cameras, and a list of
-  detections. Tailscale is built into the app, so there is no VPN app to switch on.
+- **Android app**: live view, synced playback of all cameras, a list of
+  detections, and **Save clip** to keep or share a stretch of recording (up to
+  `CLIP_MAX_SECONDS`, saved to Movies/Kaavalu). Tailscale is built into the app, so there is no VPN app to switch on.
 
 It is written for NVRs with Dahua-style RTSP and HTTP addresses, which many
 brands use. Other NVRs need their own addresses in `server/rtsp.go` and

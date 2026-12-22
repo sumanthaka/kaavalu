@@ -81,6 +81,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Pause
@@ -438,6 +439,10 @@ fun PlaybackScreen(
         mutableStateListOf<String>().apply { addAll((listOfNotNull(initialFocus) + cams).map { it.id }.distinct().take(limit)) }
     }
     var waiting by remember { mutableStateOf<String?>(null) }
+    // While a clip is being saved it uses one playback slot, so one fewer video may play.
+    var clipBusy by remember { mutableStateOf(false) }
+    var clipFrom by remember { mutableStateOf<Instant?>(null) }
+    val slots = if (clipBusy) limit - 1 else limit
     LaunchedEffect(waiting) {
         val id = waiting ?: return@LaunchedEffect
         delay(600) // let the replaced recording close first, so the server frees its slot
@@ -445,8 +450,8 @@ fun PlaybackScreen(
         waiting = null
     }
     fun play(cam: Camera) {
-        if (cam.id in active || waiting != null) return
-        if (active.size >= limit) {
+        if (cam.id in active || waiting != null || slots < 1) return
+        if (active.size >= slots) {
             val out = active.firstOrNull { it != focus?.id } ?: return
             active.remove(out)
             players.remove(out)
@@ -454,6 +459,24 @@ fun PlaybackScreen(
         waiting = cam.id
     }
 
+    clipFrom?.let { from ->
+        ClipDialog(cams, focus, from,
+            freeSlot = {
+                // Stop the least important video if the clip would need a fifth playback,
+                // then give the server a moment to close it at the NVR.
+                clipBusy = true
+                var stopped = false
+                while (active.size > limit - 1 && active.isNotEmpty()) {
+                    val out = active.lastOrNull { it != focus?.id } ?: active.last()
+                    active.remove(out)
+                    players.remove(out)
+                    stopped = true
+                }
+                if (stopped) delay(1_000)
+            },
+            onFinished = { clipBusy = false },
+            onClose = { clipFrom = null })
+    }
     // The clock follows the focused camera (or the first one playing).
     LaunchedEffect(start, focus) {
         while (true) {
@@ -678,6 +701,13 @@ fun PlaybackScreen(
                 Spacer(Modifier.width(8.dp))
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(18.dp))
             }
+        }
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(onClick = { clipFrom = playing }, enabled = !clipBusy, shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(46.dp)) {
+            Icon(Icons.Default.Download, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(if (clipBusy) "Saving a clip…" else "Save clip from here", style = MaterialTheme.typography.labelMedium)
         }
         Spacer(Modifier.height(16.dp))
         Timeline(playing, events, earliest) { jump(it) }

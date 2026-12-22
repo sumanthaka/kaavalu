@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"time"
 
-	_ "golang.org/x/crypto/x509roots/fallback" // the image is FROM scratch: no CA certificates on disk
+	_ "golang.org/x/crypto/x509roots/fallback" // the image has no CA certificates
 )
 
 // apiVersion is this server's API version. Raise it when the app needs something

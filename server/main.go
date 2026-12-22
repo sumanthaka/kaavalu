@@ -18,7 +18,7 @@ import (
 	"strings"
 	"sync"
 	"time"
-	_ "time/tzdata" // the image is FROM scratch: no zone files on disk
+	_ "time/tzdata" // the image has no zone files
 
 	_ "modernc.org/sqlite"
 )
@@ -106,6 +106,7 @@ type server struct {
 	maxPlaybacks int
 	appDir       string
 	at           time.Time
+	clips        *clipMaker
 }
 
 // recordingStart returns the earliest recording per camera, cached for 10 minutes.
@@ -157,6 +158,7 @@ func (s *server) routes() http.Handler {
 		w.Header().Set("Content-Type", "application/vnd.android.package-archive")
 		http.ServeFile(w, r, filepath.Join(s.appDir, "kaavalu.apk"))
 	})
+	mux.HandleFunc("GET /api/clip", s.clips.handle(s.cams))
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"ok": true, "api": apiVersion, "time": time.Now().UTC()})
 	})
@@ -280,14 +282,20 @@ func main() {
 	if err != nil || maxPlaybacks < 1 {
 		log.Fatalf("MAX_PLAYBACKS must be a whole number of at least 1")
 	}
-	s := &server{cams: cams, nvr: nvr, db: db, maxPlaybacks: maxPlaybacks, appDir: env("APP_DIR", "/app-release")}
+	rtspAddr := net.JoinHostPort(host, env("RTSP_PORT", "8554"))
+	clipMax, err := strconv.Atoi(env("CLIP_MAX_SECONDS", "120"))
+	if err != nil || clipMax < 5 {
+		log.Fatalf("CLIP_MAX_SECONDS must be a whole number of at least 5")
+	}
+	s := &server{cams: cams, nvr: nvr, db: db, maxPlaybacks: maxPlaybacks, appDir: env("APP_DIR", "/app-release"),
+		clips: &clipMaker{rtsp: rtspAddr, maxSeconds: clipMax}}
 
 	if repo := env("APP_UPDATES_REPO", ""); repo != "" {
 		go followReleases(repo, s.appDir)
 	}
 
 	go func() {
-		ln := listen(net.JoinHostPort(host, env("RTSP_PORT", "8554")))
+		ln := listen(rtspAddr)
 		log.Printf("RTSP proxy on %s", ln.Addr())
 		(&RTSPProxy{NVR: nvr, Cameras: byID, MaxPlaybacks: maxPlaybacks}).Serve(ln)
 	}()
