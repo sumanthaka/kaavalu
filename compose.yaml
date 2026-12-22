@@ -55,6 +55,8 @@ services:
       NVR_TIMEZONE: ${NVR_TIMEZONE:-UTC}
       # Recordings the NVR may play at once, across all phones. Raise with care.
       MAX_PLAYBACKS: ${MAX_PLAYBACKS:-4}
+      # Longest clip the app can save. Clips play at normal speed, using one playback.
+      CLIP_MAX_SECONDS: ${CLIP_MAX_SECONDS:-120}
       CAMERAS: ${CAMERAS:-}
       LISTEN_HOST: ${SERVER_LISTEN_HOST:-}
       DETECTION_DB_PATH: /data/detections.sqlite3
