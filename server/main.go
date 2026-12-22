@@ -107,6 +107,7 @@ type server struct {
 	appDir       string
 	at           time.Time
 	clips        *clipMaker
+	status       recordingStatus
 }
 
 // recordingStart returns the earliest recording per camera, cached for 10 minutes.
@@ -159,6 +160,7 @@ func (s *server) routes() http.Handler {
 		http.ServeFile(w, r, filepath.Join(s.appDir, "kaavalu.apk"))
 	})
 	mux.HandleFunc("GET /api/clip", s.clips.handle(s.cams))
+	mux.HandleFunc("GET /api/status", s.status.handle(s.nvr, s.cams))
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"ok": true, "api": apiVersion, "time": time.Now().UTC()})
 	})

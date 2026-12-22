@@ -32,7 +32,7 @@ cameras ─ NVR (records) ─┬─ detector (Python) ─→ Telegram
 | `server/` | API and RTSP proxy to the NVR. The NVR password stays here |
 | `app/tsbridge/` | Go library that embeds Tailscale (tsnet) in the Android app |
 | `app/android/` | The app (Jetpack Compose, Media3) |
-| `tools/telegram_watchdog.py` | Cron job that reports a stopped detector |
+| `tools/telegram_watchdog.py` | Cron job that warns when the detector, server, NVR, recording or disk has a problem |
 
 ## Setting up the server
 
@@ -56,8 +56,13 @@ and the group's chat ID in `.env`. The **Watch recording** button goes through
 `docs/open/` on GitHub Pages, which only hands the camera and time to the app
 (they never reach the server). To use it, turn on Pages for your repo (Settings →
 Pages → branch `main`, folder `/docs`) and set `ALERT_WATCH_LINK` to
-`https://<github user>.github.io/<repo>/open/`. Without it, alerts have no button. To be told when the detector stops, run the watchdog every
-minute from cron:
+`https://<github user>.github.io/<repo>/open/`. Without it, alerts have no button.
+
+To be warned when something stops working, run the watchdog every minute from
+cron. It sends one warning per problem and one message when it clears: the
+detector stopped, the server not answering, the NVR unreachable, a camera not
+recording for `RECORDING_STALE_MINUTES` (15), or less than `DISK_MIN_FREE_GB`
+(5) free on the server's disk:
 
 ```
 * * * * * cd /path/to/kaavalu && python3 tools/telegram_watchdog.py
