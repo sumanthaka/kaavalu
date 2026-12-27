@@ -1,23 +1,21 @@
-"""YOLO person and vehicle detection and frame annotation."""
+"""YOLO object detection and frame annotation."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-PERSON_CLASS_ID = 0
-VEHICLE_CLASS_IDS = frozenset({1, 2, 3, 5, 7})  # bicycle, car, motorcycle, bus, truck
-TARGET_CLASS_IDS = [PERSON_CLASS_ID, *sorted(VEHICLE_CLASS_IDS)]
-VEHICLE_LABELS = {
-    1: "bicycle",
-    2: "car",
-    3: "motorcycle",
-    5: "bus",
-    7: "truck",
-}
+VEHICLES = ("bicycle", "car", "motorcycle", "bus", "truck")
+DEFAULT_CLASSES = ("person", *VEHICLES)
+
+
+def parse_classes(raw: str) -> list[str]:
+    """Parse DETECT_CLASSES, e.g. `person,car,dog`. Empty means people and vehicles."""
+    return [name.strip().lower() for name in raw.split(",") if name.strip()] or list(DEFAULT_CLASSES)
 
 
 @dataclass(frozen=True)
@@ -31,10 +29,11 @@ PersonDetection = ObjectDetection  # Backwards-compatible name for callers using
 
 
 class PersonDetector:
-    """YOLO11n wrapper restricted to people and common COCO vehicle classes."""
+    """YOLO wrapper that reports only the chosen classes."""
 
     def __init__(
-        self, model_path: str = "yolo11n.pt", confidence: float = 0.5, device: str = "cpu", runtime: str = "openvino"
+        self, model_path: str = "yolo11n.pt", confidence: float = 0.5, device: str = "cpu", runtime: str = "openvino",
+        classes: Sequence[str] = DEFAULT_CLASSES,
     ) -> None:
         if not 0.0 <= confidence <= 1.0:
             raise ValueError("confidence must be between 0 and 1")
@@ -53,12 +52,17 @@ class PersonDetector:
         else:
             raise ValueError("DETECTION_RUNTIME must be openvino or pytorch")
         self.device = device
+        ids = {name: class_id for class_id, name in self.model.names.items()}
+        unknown = [name for name in classes if name not in ids]
+        if unknown:
+            raise ValueError(f"DETECT_CLASSES: the model has no {', '.join(unknown)}; it knows {', '.join(ids)}")
+        self.labels = {ids[name]: name for name in classes}
 
     def detect(self, frame: np.ndarray) -> list[ObjectDetection]:
         results = self.model.predict(
             source=frame,
             conf=self.confidence,
-            classes=TARGET_CLASS_IDS,
+            classes=list(self.labels),
             device=self.device,
             verbose=False,
         )
@@ -70,9 +74,7 @@ class PersonDetector:
             boxes.xyxy.cpu().tolist(), boxes.conf.cpu().tolist(), boxes.cls.cpu().tolist()
         ):
             x1, y1, x2, y2 = (int(value) for value in xyxy)
-            class_id = int(class_id)
-            label = "person" if class_id == PERSON_CLASS_ID else VEHICLE_LABELS[class_id]
-            detections.append(ObjectDetection(label, float(confidence), (x1, y1, x2, y2)))
+            detections.append(ObjectDetection(self.labels[int(class_id)], float(confidence), (x1, y1, x2, y2)))
         return detections
 
     @staticmethod

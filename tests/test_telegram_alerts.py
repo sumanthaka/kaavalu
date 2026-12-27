@@ -188,3 +188,16 @@ def test_alerts_link_to_the_recording_when_a_watch_link_is_set() -> None:
     (photo,) = queued(alerts)
     button = json.loads(photo.data["reply_markup"])["inline_keyboard"][0][0]
     assert button["url"] == f"https://example.org/open/#camera=gate&t={int(t.timestamp())}"
+
+
+def test_a_new_kind_of_object_gets_a_photo_during_a_visit(monkeypatch) -> None:
+    monkeypatch.setattr("person_detection.telegram_alerts.format_time", lambda *_: "now")
+    alerts = make_alerts()
+    moment = datetime(2026, 12, 20, 2, 35, tzinfo=timezone.utc)
+    for labels in (["person"], ["person", "elephant"], ["elephant", "elephant"], ["person", "car"]):
+        alerts.observe("gate", labels, moment, lambda: b"jpeg")
+
+    assert [job.data["caption"] for job in queued(alerts)] == [
+        "🚶 1 person at Outside Gate\n🕓 now",
+        "🐘 Elephant and 🚶 1 person at Outside Gate\n🕓 now",
+    ]

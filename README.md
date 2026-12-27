@@ -6,7 +6,8 @@
 the NVR you already have. The NVR keeps recording as before; nothing here
 replaces it.
 
-- **Person and vehicle detection** (YOLO11n, runs on a CPU).
+- **Person and vehicle detection** (YOLO11n, runs on a CPU), or any other
+  objects YOLO knows.
 - **Telegram alerts** with a photo, grouped by visit, plus warnings when a camera
   or the detector stops. Each alert's **Watch recording** button opens the app at
   that camera, just before the detection.
@@ -146,6 +147,9 @@ Then either set `signing.store` and `signing.password` in
   the log says the chip can't be used, try another chip with `VAAPI_DEVICE` (default
   `/dev/dri/renderD128`) or another driver with `LIBVA_DRIVER_NAME` (`iHD` or
   `i965` for Intel).
+- `DETECT_CLASSES` (default `person,bicycle,car,motorcycle,bus,truck`): what to
+  look for, from the [80 COCO classes](https://docs.ultralytics.com/datasets/detect/coco/).
+  Put the most important first: when several are in view, that one is recorded.
 - `DETECTION_RUNTIME` (default `openvino`): what runs YOLO. OpenVINO needs far
   less CPU than `pytorch` and finds the same objects. It converts the model once,
   at the first start; after replacing the `.pt` file, delete the

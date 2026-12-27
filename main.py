@@ -16,7 +16,7 @@ from urllib.parse import quote
 
 import cv2
 
-from person_detection.detection import PersonDetector
+from person_detection.detection import PersonDetector, parse_classes
 from person_detection.events import DetectionEvent, EventHandler, ObjectDetectionEvent
 from person_detection.ffmpeg_source import FFmpegVideoSource, chip_works
 from person_detection.frame_queue import LatestFrameQueue
@@ -272,12 +272,14 @@ def main() -> int:
         telegram, offline_after_seconds=float(os.getenv("CAMERA_OFFLINE_ALERT_SECONDS", "300"))
     ) if telegram is not None else None
     heartbeat_file = os.getenv("HEARTBEAT_FILE", "/data/heartbeat")
+    classes = parse_classes(os.getenv("DETECT_CLASSES", ""))
     try:
         detector = PersonDetector(
             args.model,
             args.confidence,
             device="cpu",
             runtime=os.getenv("DETECTION_RUNTIME", "openvino"),
+            classes=classes,
         )
         for camera_id, worker, _ in cameras:
             worker.start()
@@ -304,9 +306,8 @@ def main() -> int:
                 detections = detector.detect(frame)
                 processed_counts[camera_id] += 1
                 if detections:
-                    # A person matters more than a vehicle, so report one whenever present.
-                    people = [item for item in detections if item.label == "person"]
-                    detection = max(people or detections, key=lambda item: item.confidence)
+                    # One event per frame: the class listed first in DETECT_CLASSES wins.
+                    detection = min(detections, key=lambda item: (classes.index(item.label), -item.confidence))
                     if telegram is not None:
                         telegram.observe(
                             camera_id,

@@ -26,6 +26,8 @@ services:
       VIDEO_SOURCE: ${VIDEO_SOURCE:-0}
       CAMERA_ID: ${CAMERA_ID:-webcam-0}
       MODEL_PATH: ${MODEL_PATH:-yolo11n.pt}
+      # What to look for, most important first. Empty: people and vehicles.
+      DETECT_CLASSES: ${DETECT_CLASSES:-}
       # openvino or pytorch.
       DETECTION_RUNTIME: ${DETECTION_RUNTIME:-openvino}
       CONFIDENCE_THRESHOLD: ${CONFIDENCE_THRESHOLD:-0.5}
