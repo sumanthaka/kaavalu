@@ -19,9 +19,10 @@ from urllib.parse import quote
 
 import requests
 
+from .detection import VEHICLES
+
 logger = logging.getLogger(__name__)
 
-PERSON_LABELS = {"person"}
 LABEL_TEXT = {
     "person": ("🚶", "Person"),
     "car": ("🚗", "Car"),
@@ -29,6 +30,14 @@ LABEL_TEXT = {
     "bicycle": ("🚲", "Bicycle"),
     "bus": ("🚌", "Bus"),
     "truck": ("🚚", "Truck"),
+    "bird": ("🐦", "Bird"),
+    "cat": ("🐈", "Cat"),
+    "dog": ("🐕", "Dog"),
+    "horse": ("🐎", "Horse"),
+    "sheep": ("🐑", "Sheep"),
+    "cow": ("🐄", "Cow"),
+    "elephant": ("🐘", "Elephant"),
+    "bear": ("🐻", "Bear"),
 }
 
 
@@ -70,6 +79,7 @@ class _Visit:
     max_people: int
     max_vehicles: int
     vehicle_labels: set[str]
+    others: set[str]
     last_moment: datetime | None = None
 
     def __post_init__(self) -> None:
@@ -135,19 +145,22 @@ class TelegramAlerts:
     ) -> None:
         """Feed every frame that had detections. One photo when a visit starts, a summary when it ends.
 
-        A visit lasts while the camera keeps seeing people or vehicles with gaps shorter than
-        `group_seconds`. If a visit started with only vehicles, the first person also gets a photo.
+        A visit lasts while the camera keeps seeing something with gaps shorter than
+        `group_seconds`. The first person during a visit also gets a photo, and so does
+        each new kind of object other than vehicles.
         """
-        people = sum(1 for label in labels if label in PERSON_LABELS)
-        vehicles = [label for label in labels if label not in PERSON_LABELS]
+        people = labels.count("person")
+        vehicles = [label for label in labels if label in VEHICLES]
+        others = set(labels) - {"person", *VEHICLES}
         now = self.clock()
         visit = self._visits.get(camera_id)
         if visit is None:
-            self._visits[camera_id] = _Visit(moment, now, now, people, len(vehicles), set(vehicles))
-            self._photo(camera_id, people, vehicles, moment, snapshot)
+            self._visits[camera_id] = _Visit(moment, now, now, people, len(vehicles), set(vehicles), others)
+            self._photo(camera_id, people, vehicles, others, moment, snapshot)
             return
-        if people and not visit.max_people:
-            self._photo(camera_id, people, [], moment, snapshot)
+        if others - visit.others or (people and not visit.max_people):
+            self._photo(camera_id, people, [], others, moment, snapshot)
+        visit.others |= others
         visit.last_seen = now
         visit.last_moment = moment
         visit.max_people = max(visit.max_people, people)
@@ -165,7 +178,7 @@ class TelegramAlerts:
                 continue  # a short visit: the start photo already said it all
             start, end = visit.start_moment.astimezone(self.tz), visit.last_moment.astimezone(self.tz)
             minutes = max(1, round((visit.last_seen - visit.started) / 60))
-            details = []
+            details = sorted(visit.others)
             if visit.max_people:
                 details.append(f"up to {_count(visit.max_people, 'person', 'people')} at once")
             if visit.vehicle_labels:
@@ -177,14 +190,15 @@ class TelegramAlerts:
                 **self._watch_button(camera_id, visit.start_moment),
             }))
 
-    def _photo(self, camera_id: str, people: int, vehicles: list[str], moment: datetime, snapshot) -> None:
-        parts = []
+    def _photo(
+        self, camera_id: str, people: int, vehicles: list[str], others: set[str], moment: datetime, snapshot
+    ) -> None:
+        parts = [" ".join(LABEL_TEXT.get(label, ("🔎", label.capitalize()))) for label in sorted(others)]
         if people:
             parts.append(f"🚶 {_count(people, 'person', 'people')}")
         if vehicles:
             if len(vehicles) == 1:
-                emoji, label = LABEL_TEXT.get(vehicles[0], ("🚗", vehicles[0].title()))
-                parts.append(f"{emoji} {label}")
+                parts.append(" ".join(LABEL_TEXT[vehicles[0]]))
             else:
                 parts.append(f"🚗 {len(vehicles)} vehicles")
         caption = f"{' and '.join(parts)} at {self.camera_name(camera_id)}\n🕓 {format_time(moment, self.tz)}"
