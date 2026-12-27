@@ -39,6 +39,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.rtsp.RtspMediaSource
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -49,6 +50,7 @@ import kotlinx.coroutines.delay
  * Plays an RTSP URL from cctv-server. Shows a spinner while loading and retries
  * automatically after errors (e.g. when the phone switches networks).
  * [onPlayer] receives the player, e.g. to read the playback position.
+ * [reserveMs] is how much video to load before playing, at the start and after a gap.
  */
 private const val MAX_RETRIES = 3
 
@@ -58,15 +60,21 @@ fun RtspVideo(
     url: String,
     modifier: Modifier = Modifier,
     muted: Boolean = true,
+    reserveMs: Int = DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS,
     onPlayer: (ExoPlayer) -> Unit = {},
 ) {
     val context = LocalContext.current
     var ready by remember(url) { mutableStateOf(false) }
+    var loading by remember(url) { mutableStateOf(false) }
     var failures by remember(url) { mutableStateOf(0) }
     // The server turned this recording away: other devices are using all the slots.
     var busy by remember(url) { mutableStateOf(false) }
     val player = remember(url) {
-        ExoPlayer.Builder(context).build().apply {
+        val loadControl = DefaultLoadControl.Builder().setBufferDurationsMs(
+            DefaultLoadControl.DEFAULT_MIN_BUFFER_MS, DefaultLoadControl.DEFAULT_MAX_BUFFER_MS,
+            reserveMs, maxOf(reserveMs, DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS),
+        ).build()
+        ExoPlayer.Builder(context).setLoadControl(loadControl).build().apply {
             setMediaSource(
                 RtspMediaSource.Factory().setForceUseRtpTcp(true).setTimeoutMs(15_000)
                     .createMediaSource(MediaItem.fromUri(url))
@@ -82,6 +90,7 @@ fun RtspVideo(
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_READY) ready = true
+                loading = state == Player.STATE_BUFFERING
             }
             override fun onPlayerError(error: PlaybackException) {
                 ready = false
@@ -168,6 +177,6 @@ fun RtspVideo(
                     }
                 }
             } else CircularProgressIndicator(color = Color.White)
-        }
+        } else if (loading) CircularProgressIndicator(color = Color.White)
     }
 }
