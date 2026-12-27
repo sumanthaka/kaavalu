@@ -12,6 +12,7 @@ import logging
 import queue
 import threading
 import time
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Callable
@@ -22,6 +23,8 @@ import requests
 from .detection import VEHICLES
 
 logger = logging.getLogger(__name__)
+
+PHOTO_GAP_SECONDS = 30.0  # between photos of the same kind from one camera
 
 LABEL_TEXT = {
     "person": ("🚶", "Person"),
@@ -72,19 +75,12 @@ def _count(number: int, singular: str, plural: str) -> str:
 
 
 @dataclass
-class _Visit:
-    start_moment: datetime
-    started: float
-    last_seen: float
-    max_people: int
-    max_vehicles: int
-    vehicle_labels: set[str]
-    others: set[str]
-    last_moment: datetime | None = None
+class _Kind:
+    """What one camera has seen lately of people, of vehicles, or of another class."""
 
-    def __post_init__(self) -> None:
-        if self.last_moment is None:
-            self.last_moment = self.start_moment
+    seen: list[tuple[float, int]] = field(default_factory=list)  # (time, how many)
+    last_photo: float = float("-inf")
+    waiting: tuple | None = None  # the next photo, held back by PHOTO_GAP_SECONDS
 
 
 @dataclass
@@ -124,7 +120,7 @@ class TelegramAlerts:
         # Base URL of the page that opens the app at a recording (docs/open/ on GitHub Pages).
         # Camera and time go after "#", so they never reach the page's server.
         self.watch_link = watch_link
-        self._visits: dict[str, _Visit] = {}
+        self._kinds: dict[str, dict[str, _Kind]] = {}
         self._queue: queue.Queue[_Job | None] = queue.Queue(maxsize=50)
         self._worker: threading.Thread | None = None
         if start_worker:
@@ -143,56 +139,42 @@ class TelegramAlerts:
         moment: datetime,
         snapshot: Callable[[], bytes | None],
     ) -> None:
-        """Feed every frame that had detections. One photo when a visit starts, a summary when it ends.
+        """Feed every frame that had detections. Sends a photo when there is something new.
 
-        A visit lasts while the camera keeps seeing something with gaps shorter than
-        `group_seconds`. The first person during a visit also gets a photo, and so does
-        each new kind of object other than vehicles.
+        New means more people, more vehicles, or more of another class than this camera has
+        seen in the last `group_seconds`. If more keep coming, the next photo waits until
+        PHOTO_GAP_SECONDS after the last one and shows the most seen by then.
         """
+        now = self.clock()
+        kinds = self._kinds.setdefault(camera_id, {})
+        send = []
+        for name, count in Counter("vehicle" if label in VEHICLES else label for label in labels).items():
+            kind = kinds.setdefault(name, _Kind())
+            kind.seen = [(when, many) for when, many in kind.seen if now - when < self.group_seconds]
+            new = count > max((many for _, many in kind.seen), default=0)
+            kind.seen.append((now, count))
+            if new and now - kind.last_photo >= PHOTO_GAP_SECONDS:
+                send.append(kind)
+            elif new:
+                kind.waiting = (labels, moment, snapshot)
+        if send:
+            self._photo(camera_id, labels, moment, snapshot)
+        for kind in send:
+            kind.last_photo, kind.waiting = now, None
+
+    def tick(self) -> None:
+        """Send the photos that were held back."""
+        now = self.clock()
+        for camera_id, kinds in self._kinds.items():
+            for kind in kinds.values():
+                if kind.waiting and now - kind.last_photo >= PHOTO_GAP_SECONDS:
+                    self._photo(camera_id, *kind.waiting)
+                    kind.last_photo, kind.waiting = now, None
+
+    def _photo(self, camera_id: str, labels: list[str], moment: datetime, snapshot) -> None:
         people = labels.count("person")
         vehicles = [label for label in labels if label in VEHICLES]
         others = set(labels) - {"person", *VEHICLES}
-        now = self.clock()
-        visit = self._visits.get(camera_id)
-        if visit is None:
-            self._visits[camera_id] = _Visit(moment, now, now, people, len(vehicles), set(vehicles), others)
-            self._photo(camera_id, people, vehicles, others, moment, snapshot)
-            return
-        if others - visit.others or (people and not visit.max_people):
-            self._photo(camera_id, people, [], others, moment, snapshot)
-        visit.others |= others
-        visit.last_seen = now
-        visit.last_moment = moment
-        visit.max_people = max(visit.max_people, people)
-        visit.max_vehicles = max(visit.max_vehicles, len(vehicles))
-        visit.vehicle_labels.update(vehicles)
-
-    def tick(self) -> None:
-        """End visits that have been quiet long enough and send their summaries."""
-        now = self.clock()
-        for camera_id, visit in list(self._visits.items()):
-            if now - visit.last_seen < self.group_seconds:
-                continue
-            del self._visits[camera_id]
-            if visit.last_seen - visit.started < 60:
-                continue  # a short visit: the start photo already said it all
-            start, end = visit.start_moment.astimezone(self.tz), visit.last_moment.astimezone(self.tz)
-            minutes = max(1, round((visit.last_seen - visit.started) / 60))
-            details = sorted(visit.others)
-            if visit.max_people:
-                details.append(f"up to {_count(visit.max_people, 'person', 'people')} at once")
-            if visit.vehicle_labels:
-                details.append("vehicles: " + ", ".join(sorted(visit.vehicle_labels)))
-            self._enqueue(_Job("sendMessage", {
-                "chat_id": self.chat_id,
-                "text": f"📋 {self.camera_name(camera_id)}: activity {start:%-I:%M} – {end:%-I:%M %p} ({minutes} min)\n"
-                + " · ".join(details).capitalize(),
-                **self._watch_button(camera_id, visit.start_moment),
-            }))
-
-    def _photo(
-        self, camera_id: str, people: int, vehicles: list[str], others: set[str], moment: datetime, snapshot
-    ) -> None:
         parts = [" ".join(LABEL_TEXT.get(label, ("🔎", label.capitalize()))) for label in sorted(others)]
         if people:
             parts.append(f"🚶 {_count(people, 'person', 'people')}")

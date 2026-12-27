@@ -8,8 +8,8 @@ replaces it.
 
 - **Person and vehicle detection** (YOLO11n, runs on a CPU), or any other
   objects YOLO knows.
-- **Telegram alerts** with a photo, grouped by visit, plus warnings when a camera
-  or the detector stops. Each alert's **Watch recording** button opens the app at
+- **Telegram alerts** with a photo when someone or something new shows up, plus
+  warnings when a camera or the detector stops. Parked vehicles are left out. Each alert's **Watch recording** button opens the app at
   that camera, just before the detection.
 - **Android app**: live view, synced playback of all cameras, a list of
   detections, and **Save clip** to keep or share a stretch of recording (up to

@@ -85,39 +85,40 @@ def test_format_time_uses_local_time() -> None:
     assert format_time(moment, LOCAL) == "4:32 PM · Sun 20 Dec"
 
 
-def test_visit_sends_one_photo_then_a_summary() -> None:
+def photos(monkeypatch, *frames) -> list[str]:
+    """Feed (second, labels) frames, ticking every second. Returns "second: caption" per photo."""
+    monkeypatch.setattr("person_detection.telegram_alerts.format_time", lambda *_: "")
     clock = FakeClock()
     alerts = make_alerts(clock=clock)
-    t = datetime(2026, 12, 20, 2, 35, tzinfo=timezone.utc)  # 8:05 AM LOCAL
-    alerts.observe("gate", ["person", "person", "person"], t, lambda: b"jpeg")
-    for minute in range(1, 35):  # people keep arriving for 34 minutes
-        clock.now += 60
-        alerts.observe("gate", ["person"] * 6 + ["car"], t + timedelta(minutes=minute), lambda: b"x")
+    moment = datetime(2026, 12, 20, 2, 35, tzinfo=timezone.utc)
+    seen, sent = dict(frames), []
+    for second in range(max(seen) + 60):
+        clock.now = 1000.0 + second
+        if second in seen:
+            alerts.observe("gate", seen[second], moment, lambda: b"jpeg")
         alerts.tick()
-    (photo,) = queued(alerts)
-    assert photo.method == "sendPhoto"
-    assert photo.data["caption"].startswith("🚶 3 people at Outside Gate")
-    clock.now += 181
-    alerts.tick()
-    (summary,) = queued(alerts)
-    assert summary.data["text"] == (
-        "📋 Outside Gate: activity 8:05 – 8:39 AM (34 min)\nUp to 6 people at once · vehicles: car"
-    )
+        sent += [f"{second}: {job.data['caption'].split(' at ')[0]}" for job in queued(alerts)]
+    return sent
 
 
-def test_short_visit_has_no_summary_and_new_visit_gets_new_photo() -> None:
-    clock = FakeClock()
-    alerts = make_alerts(clock=clock)
-    t = datetime(2026, 12, 20, 2, 35, tzinfo=timezone.utc)
-    alerts.observe("gate", ["car"], t, lambda: None)
-    clock.now += 10
-    alerts.observe("gate", ["person"], t, lambda: None)  # first person in a vehicle-only visit
-    clock.now += 200
-    alerts.tick()
-    clock.now += 10
-    alerts.observe("gate", ["person"], t, lambda: None)
-    texts = [job.data["text"] for job in queued(alerts)]
-    assert [text.split(" at ")[0] for text in texts] == ["🚗 Car", "🚶 1 person", "🚶 1 person"]
+def test_photo_when_someone_new_arrives_but_not_while_they_stay(monkeypatch) -> None:
+    staying = [(second, ["person"]) for second in range(0, 300)]
+    assert photos(monkeypatch, *staying) == ["0: 🚶 1 person"]
+    assert photos(monkeypatch, (0, ["person"]), (170, ["person"]), (350, ["person"])) == [
+        "0: 🚶 1 person", "350: 🚶 1 person",
+    ]
+
+
+def test_people_arriving_one_by_one_get_one_more_photo_with_the_most(monkeypatch) -> None:
+    frames = [(0, ["person"]), (5, ["person"] * 2), (9, ["person"] * 3), (12, ["person"])]
+    assert photos(monkeypatch, *frames) == ["0: 🚶 1 person", "30: 🚶 3 people"]
+
+
+def test_vehicle_or_animal_gets_a_photo_at_once_while_people_are_around(monkeypatch) -> None:
+    frames = [(0, ["person"]), (10, ["person", "car"]), (11, ["truck"]), (20, ["person", "elephant"])]
+    assert photos(monkeypatch, *frames) == [
+        "0: 🚶 1 person", "10: 🚶 1 person and 🚗 Car", "20: 🐘 Elephant and 🚶 1 person",
+    ]
 
 
 def test_delivery_retries_network_errors_without_logging_the_token(caplog, monkeypatch) -> None:
@@ -188,16 +189,3 @@ def test_alerts_link_to_the_recording_when_a_watch_link_is_set() -> None:
     (photo,) = queued(alerts)
     button = json.loads(photo.data["reply_markup"])["inline_keyboard"][0][0]
     assert button["url"] == f"https://example.org/open/#camera=gate&t={int(t.timestamp())}"
-
-
-def test_a_new_kind_of_object_gets_a_photo_during_a_visit(monkeypatch) -> None:
-    monkeypatch.setattr("person_detection.telegram_alerts.format_time", lambda *_: "now")
-    alerts = make_alerts()
-    moment = datetime(2026, 12, 20, 2, 35, tzinfo=timezone.utc)
-    for labels in (["person"], ["person", "elephant"], ["elephant", "elephant"], ["person", "car"]):
-        alerts.observe("gate", labels, moment, lambda: b"jpeg")
-
-    assert [job.data["caption"] for job in queued(alerts)] == [
-        "🚶 1 person at Outside Gate\n🕓 now",
-        "🐘 Elephant and 🚶 1 person at Outside Gate\n🕓 now",
-    ]
