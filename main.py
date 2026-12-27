@@ -273,7 +273,12 @@ def main() -> int:
     ) if telegram is not None else None
     heartbeat_file = os.getenv("HEARTBEAT_FILE", "/data/heartbeat")
     try:
-        detector = PersonDetector(args.model, args.confidence, device="cpu")
+        detector = PersonDetector(
+            args.model,
+            args.confidence,
+            device="cpu",
+            runtime=os.getenv("DETECTION_RUNTIME", "openvino"),
+        )
         for camera_id, worker, _ in cameras:
             worker.start()
             logging.info("Started camera %s", camera_id)

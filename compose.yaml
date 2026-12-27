@@ -26,6 +26,8 @@ services:
       VIDEO_SOURCE: ${VIDEO_SOURCE:-0}
       CAMERA_ID: ${CAMERA_ID:-webcam-0}
       MODEL_PATH: ${MODEL_PATH:-yolo11n.pt}
+      # openvino or pytorch.
+      DETECTION_RUNTIME: ${DETECTION_RUNTIME:-openvino}
       CONFIDENCE_THRESHOLD: ${CONFIDENCE_THRESHOLD:-0.5}
       COOLDOWN_SECONDS: ${COOLDOWN_SECONDS:-10}
       HEADLESS: ${HEADLESS:-true}

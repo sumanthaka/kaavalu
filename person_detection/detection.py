@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
+
 import cv2
 import numpy as np
 
@@ -31,13 +33,25 @@ PersonDetection = ObjectDetection  # Backwards-compatible name for callers using
 class PersonDetector:
     """YOLO11n wrapper restricted to people and common COCO vehicle classes."""
 
-    def __init__(self, model_path: str = "yolo11n.pt", confidence: float = 0.5, device: str = "cpu") -> None:
+    def __init__(
+        self, model_path: str = "yolo11n.pt", confidence: float = 0.5, device: str = "cpu", runtime: str = "openvino"
+    ) -> None:
         if not 0.0 <= confidence <= 1.0:
             raise ValueError("confidence must be between 0 and 1")
         from ultralytics import YOLO
 
         self.confidence = confidence
-        self.model = YOLO(model_path)
+        if runtime == "openvino":
+            # Same detections as PyTorch for far less CPU. Converted once, next to the .pt file.
+            converted = Path(model_path).with_name(f"{Path(model_path).stem}_openvino_model")
+            if not (converted / "metadata.yaml").exists():  # written last
+                YOLO(model_path).export(format="openvino", dynamic=True)
+            self.model = YOLO(str(converted), task="detect")
+        elif runtime == "pytorch":
+            # TODO: run on an NVIDIA card (device="cuda"); the Docker image has CPU-only PyTorch.
+            self.model = YOLO(model_path)
+        else:
+            raise ValueError("DETECTION_RUNTIME must be openvino or pytorch")
         self.device = device
 
     def detect(self, frame: np.ndarray) -> list[ObjectDetection]:

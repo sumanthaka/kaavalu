@@ -146,6 +146,10 @@ Then either set `signing.store` and `signing.password` in
   the log says the chip can't be used, try another chip with `VAAPI_DEVICE` (default
   `/dev/dri/renderD128`) or another driver with `LIBVA_DRIVER_NAME` (`iHD` or
   `i965` for Intel).
+- `DETECTION_RUNTIME` (default `openvino`): what runs YOLO. OpenVINO needs far
+  less CPU than `pytorch` and finds the same objects. It converts the model once,
+  at the first start; after replacing the `.pt` file, delete the
+  `_openvino_model` folder next to it.
 
 ## Tests
 
