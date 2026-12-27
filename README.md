@@ -139,6 +139,13 @@ Then either set `signing.store` and `signing.password` in
   than this, the app plays that many and the rest show "Tap to play".
 - `NVR_TIMEZONE` and `ALERT_TIMEZONE` (default UTC): the NVR clock's zone and
   the zone used in alert messages.
+- `VIDEO_DECODER` (default `auto`): camera video is decoded on an Intel or AMD
+  graphics chip when the machine has one (Linux), which saves a lot of CPU, and
+  on the CPU otherwise. Kaavalu decides this once, when it starts. Set `cpu` if
+  cameras stay offline because an older chip can't decode their video format. If
+  the log says the chip can't be used, try another chip with `VAAPI_DEVICE` (default
+  `/dev/dri/renderD128`) or another driver with `LIBVA_DRIVER_NAME` (`iHD` or
+  `i965` for Intel).
 
 ## Tests
 

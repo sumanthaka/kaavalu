@@ -15,6 +15,11 @@ services:
       # Without CAMERAS: explicit stream URLs (e.g. a webcam or a non-NVR camera).
       VIDEO_SOURCES: ${VIDEO_SOURCES:-}
       CAMERA_IDS: ${CAMERA_IDS:-}
+      # auto: decode video on the graphics chip if there is one; cpu: never.
+      VIDEO_DECODER: ${VIDEO_DECODER:-auto}
+      VAAPI_DEVICE: ${VAAPI_DEVICE:-/dev/dri/renderD128}
+      # No value here: passed on only when set in .env.
+      LIBVA_DRIVER_NAME:
       DETECTION_RETENTION_DAYS: ${DETECTION_RETENTION_DAYS:-30}
       HEARTBEAT_INTERVAL_SECONDS: ${HEARTBEAT_INTERVAL_SECONDS:-60}
       CAMERA_HEALTH_TIMEOUT_SECONDS: ${CAMERA_HEALTH_TIMEOUT_SECONDS:-15}
@@ -34,6 +39,11 @@ services:
       ALERT_WATCH_LINK: ${ALERT_WATCH_LINK:-}
     volumes:
       - ./detector-data:/data
+      # Graphics chip. Shared as a folder because, unlike `devices:`, that also
+      # starts on machines without one.
+      - /dev/dri:/dev/dri
+    device_cgroup_rules:
+      - "c 226:* rw"
     logging:
       driver: json-file
       options:

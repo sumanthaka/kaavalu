@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 
 class VideoSource(ABC):
-    """Interface implemented by webcam, file, and future stream sources."""
+    """Interface implemented by webcam, file, and stream sources."""
 
     @abstractmethod
     def open(self) -> None: ...
@@ -37,7 +37,7 @@ class VideoSource(ABC):
 
 
 class OpenCVVideoSource(VideoSource):
-    """OpenCV source accepting a webcam index, file path, or RTSP URL."""
+    """A webcam (index) or video file (path). Cameras on the network use ffmpeg."""
 
     def __init__(self, source: int | str = 0) -> None:
         self.source = source
@@ -47,7 +47,7 @@ class OpenCVVideoSource(VideoSource):
 
     @property
     def reconnectable(self) -> bool:
-        return isinstance(self.source, int) or str(self.source).lower().startswith(("rtsp://", "rtsps://"))
+        return isinstance(self.source, int)
 
     def open(self) -> None:
         self._capture = cv2.VideoCapture(self.source)

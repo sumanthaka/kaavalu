@@ -49,7 +49,8 @@ place in the Compose tree:
 - Releases: push a tag `vYYYY.MM.DD` on `main`. Servers fetch the newest
   release every 2 hours; versionCode is build time in minutes, so newer always
   wins.
-- Never print RTSP URLs with credentials in logs or output.
+- Never print RTSP URLs with credentials in logs or output, or put them on a
+  command line: the detector gives ffmpeg its stream URL on stdin.
 
 ## Building
 

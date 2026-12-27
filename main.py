@@ -18,6 +18,7 @@ import cv2
 
 from person_detection.detection import PersonDetector
 from person_detection.events import DetectionEvent, EventHandler, ObjectDetectionEvent
+from person_detection.ffmpeg_source import FFmpegVideoSource, chip_works
 from person_detection.frame_queue import LatestFrameQueue
 from person_detection.history import DetectionHistory
 from person_detection.telegram_alerts import (
@@ -26,7 +27,7 @@ from person_detection.telegram_alerts import (
     alert_timezone,
     parse_camera_names,
 )
-from person_detection.video_source import CameraWorker, OpenCVVideoSource
+from person_detection.video_source import CameraWorker, OpenCVVideoSource, VideoSource
 
 
 def make_telegram_alerts() -> TelegramAlerts | None:
@@ -183,6 +184,28 @@ def _check_camera_ids(camera_ids: list[str]) -> None:
         raise ValueError("Camera IDs must be unique")
 
 
+def graphics_chip() -> str | None:
+    """The device that decodes video, or None to use the CPU (none found, or VIDEO_DECODER=cpu)."""
+    # TODO: VIDEO_DECODER=nvidia, decoding with NVDEC (ffmpeg -hwaccel cuda).
+    decoder = os.getenv("VIDEO_DECODER", "").strip().lower() or "auto"
+    if decoder not in {"auto", "cpu"}:
+        raise ValueError("VIDEO_DECODER must be auto or cpu")
+    device = os.getenv("VAAPI_DEVICE", "").strip() or "/dev/dri/renderD128"
+    if decoder == "cpu" or not os.path.exists(device):
+        return None
+    if chip_works(device):
+        return device
+    logging.warning("The graphics chip can't be used for video; using the CPU")
+    return None
+
+
+def make_video_source(source: int | str, chip: str | None) -> VideoSource:
+    """ffmpeg reads cameras; OpenCV reads webcams and video files."""
+    if str(source).lower().startswith(("rtsp://", "rtsps://")):
+        return FFmpegVideoSource(str(source), vaapi_device=chip)
+    return OpenCVVideoSource(source)
+
+
 def log_event(event: DetectionEvent) -> None:
     logging.info(
         "detection event: camera=%s people=%d vehicles=%d",
@@ -210,7 +233,10 @@ def main() -> int:
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
 
     try:
-        source_configs = configured_sources(args)
+        chip = graphics_chip()
+        source_configs = [
+            (camera_id, make_video_source(source, chip)) for camera_id, source in configured_sources(args)
+        ]
     except ValueError as error:
         logging.error("Invalid camera configuration: %s", error)
         return 2
@@ -233,8 +259,10 @@ def main() -> int:
         frames: LatestFrameQueue = LatestFrameQueue()
         worker = CameraWorker(
             camera_id,
-            OpenCVVideoSource(source),
+            source,
             frames,
+            # ffmpeg already sends one frame a second; limiting it again would drop some.
+            sample_interval=0.0 if isinstance(source, FFmpegVideoSource) else 1.0,
             health_stale_after_seconds=health_stale_after_seconds,
         )
         cameras.append((camera_id, worker, frames))
