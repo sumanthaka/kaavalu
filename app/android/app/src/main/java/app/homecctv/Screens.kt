@@ -530,7 +530,7 @@ fun PlaybackScreen(
             if (on) setFocus(if (big) null else cam) else play(cam)
         }) {
             if (on) {
-                RtspVideo(Api.playbackUrl(cam.id, start), Modifier.fillMaxSize(), muted = cam != focus) {
+                RtspVideo(Api.playbackUrl(cam.id, start), Modifier.fillMaxSize(), muted = cam != focus, reserveMs = 5_000) {
                     players[cam.id] = it
                     it.playWhenReady = !paused
                 }
