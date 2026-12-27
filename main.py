@@ -21,6 +21,7 @@ from person_detection.events import DetectionEvent, EventHandler, ObjectDetectio
 from person_detection.ffmpeg_source import FFmpegVideoSource, chip_works
 from person_detection.frame_queue import LatestFrameQueue
 from person_detection.history import DetectionHistory
+from person_detection.parked import ParkedVehicles
 from person_detection.telegram_alerts import (
     CameraHealthAlerts,
     TelegramAlerts,
@@ -289,6 +290,7 @@ def main() -> int:
             len(cameras),
             "headless" if args.headless else "preview",
         )
+        parked = {camera_id: ParkedVehicles() for camera_id, _, _ in cameras}
         processed_counts = {camera_id: 0 for camera_id, _, _ in cameras}
         status_interval = 24 * 60 * 60.0
         next_status = time.monotonic() + status_interval
@@ -303,7 +305,7 @@ def main() -> int:
                 if frame is None:
                     continue
                 had_frame = True
-                detections = detector.detect(frame)
+                detections = parked[camera_id].remove(detector.detect(frame), time.monotonic())
                 processed_counts[camera_id] += 1
                 if detections:
                     # One event per frame: the class listed first in DETECT_CLASSES wins.
