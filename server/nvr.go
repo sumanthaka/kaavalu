@@ -223,7 +223,7 @@ func (n *NVR) EarliestRecording(channel int) (time.Time, error) {
 // channel has stopped recording. Zero if nothing was recorded in the last 6 hours.
 func (n *NVR) LatestRecording(channel int) (time.Time, error) {
 	now := time.Now()
-	files, err := n.findRecordings(channel, now.Add(-6*time.Hour), now, 10)
+	files, err := n.findRecordings(channel, now.Add(-6*time.Hour), now, 100) // all of them: the newest comes last
 	var latest time.Time
 	for _, f := range files {
 		if f.End.After(latest) {
