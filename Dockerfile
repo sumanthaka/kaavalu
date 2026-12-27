@@ -4,7 +4,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DEFAULT_TIMEOUT=120 \
-    PIP_RETRIES=10
+    PIP_RETRIES=10 \
+    OPENVINO_TELEMETRY_OPTOUT=1
 
 # OpenCV needs these runtime libraries even when the detector is run headlessly.
 # ffmpeg and the VA-API drivers decode video on Intel and AMD graphics chips.
