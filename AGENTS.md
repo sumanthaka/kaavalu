@@ -58,7 +58,10 @@ place in the Compose tree:
 
 ## Building
 
-- Server: `cd server && CGO_ENABLED=0 go build -ldflags="-s -w" -o cctv-server .`
+- Server: `docker compose build server` compiles it; no Go needed on the host.
+- `docs/install.sh` (served by GitHub Pages) installs what is missing, then runs
+  `tools/setup.py`, which writes `.env`. A wrong NVR password must cost one login attempt,
+  not several: NVRs lock the account after a few.
 - Tailscale bridge: `gomobile bind -target=android/arm64 -androidapi 26` in
   `app/tsbridge`, output to `app/android/app/libs/tsbridge.aar`.
 - App: `cd app/android && ./gradlew assembleDebug`.

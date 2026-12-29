@@ -1,5 +1,7 @@
 services:
   detector:
+    # Downloaded if published, otherwise built here. To build it yourself: up -d --build
+    image: ghcr.io/sumanthaka/kaavalu-detector:latest
     build:
       context: .
       dockerfile: Dockerfile
@@ -55,8 +57,8 @@ services:
         max-file: "3"
 
   # App backend: JSON API (8080) and RTSP proxy to the NVR (8554), on the Tailscale address only.
-  # Build the binary first: cd server && CGO_ENABLED=0 go build -ldflags="-s -w" -o cctv-server .
   server:
+    image: ghcr.io/sumanthaka/kaavalu-server:latest
     build: ./server
     container_name: cctv-server
     restart: unless-stopped
