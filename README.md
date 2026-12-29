@@ -16,6 +16,10 @@ It runs on a small Linux computer next to the NVR:
   detections, and clips you can save.
 - **Warnings** when something stops working, such as a camera that isn't recording.
 
+<p align="center"><a href="https://sumanthaka.github.io/kaavalu/#video"><img src="docs/video-cover.jpg" width="640" alt="A Kaavalu alert on a phone: a photo of a person, with a Watch recording button"><br>▶ Watch the 48-second demo</a></p>
+
+<p align="center"><sub>Demo camera footage: <a href="https://github.com/intel-iot-devkit/sample-videos">Intel sample-videos</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, resized and looped.</sub></p>
+
 The app reaches the server over Tailscale, which is built in, so there is no camera
 company's cloud. Alert photos go through Telegram, if you turn alerts on.
 

@@ -33,6 +33,10 @@ b { font-weight: 700; }
 h1 { font-size: clamp(3.75rem, 9vw, 7rem); font-weight: 800; line-height: .95; letter-spacing: -.03em; }
 .hello p { max-width: 31rem; margin-top: 1rem; font-size: 1.25rem; line-height: 1.45; }
 
+.video { padding-top: clamp(3rem, 6vw, 5.5rem); }
+.video video { display: block; width: 100%; height: auto; margin-top: 1.25rem; border-radius: 1.5rem; background: var(--sky); }
+.video p { margin-top: .75rem; font-size: .9375rem; color: var(--soft); }
+
 .wall { display: grid; grid-template-columns: 5fr 7fr; gap: 1.25rem; padding-block: clamp(3rem, 6vw, 5.5rem); }
 .cam { display: flex; flex-direction: column; border-radius: 1.5rem; overflow: hidden; }
 .cam > div { padding: 1.75rem clamp(1.4rem, 2.5vw, 2.25rem) 2rem; }
