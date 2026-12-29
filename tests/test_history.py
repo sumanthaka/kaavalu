@@ -34,8 +34,8 @@ def test_daily_counts_group_person_and_vehicle_events(tmp_path) -> None:
     history = DetectionHistory(tmp_path / "detections.sqlite3")
     now = datetime.now().astimezone().replace(microsecond=0)
     history.record(make_event("gate", "person", now - timedelta(minutes=2)))
-    history.record(make_event("backroad", "car", now - timedelta(minutes=1)))
-    history.record(make_event("sitout", "truck", now - timedelta(days=1)))
+    history.record(make_event("driveway", "car", now - timedelta(minutes=1)))
+    history.record(make_event("garden", "truck", now - timedelta(days=1)))
 
     assert history.daily_counts(now) == {"person": 1, "vehicle": 1}
     history.close()
@@ -65,7 +65,7 @@ def test_per_camera_cooldown_deduplicates_stored_events(tmp_path) -> None:
 
     assert handler.handle_detection("gate", detection, record)
     assert not handler.handle_detection("gate", detection, record)
-    assert handler.handle_detection("backroad", detection, record)
+    assert handler.handle_detection("driveway", detection, record)
     assert len(stored) == 2
     history.close()
 

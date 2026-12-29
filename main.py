@@ -102,7 +102,7 @@ class Camera(NamedTuple):
 def parse_cameras(raw: str) -> list[Camera]:
     """Parse CAMERAS, the one list of cameras shared with the app server.
 
-    Format: `id:channel:name|...`, e.g. `gate:4:Outside Gate|sitout:3:Sitout`.
+    Format: `id:channel:name|...`, e.g. `gate:1:Front Gate|garden:2:Garden`.
     The channel is the NVR channel number; the name is what people see.
     """
     cameras = []

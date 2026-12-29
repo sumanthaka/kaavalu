@@ -57,7 +57,7 @@ def make_alerts(session=None, clock=None) -> TelegramAlerts:
     return TelegramAlerts(
         SECRET,
         "-100",
-        camera_names={"gate": "Outside Gate"},
+        camera_names={"gate": "Front Gate"},
         group_seconds=180,
         tz=LOCAL,
         session=session or FakeSession([]),
@@ -74,9 +74,9 @@ def queued(alerts: TelegramAlerts) -> list[_Job]:
 
 
 def test_parse_camera_names() -> None:
-    assert parse_camera_names("gate=Outside Gate| sitout = Sitout |bad|=x") == {
-        "gate": "Outside Gate",
-        "sitout": "Sitout",
+    assert parse_camera_names("gate=Front Gate| garden = Garden |bad|=x") == {
+        "gate": "Front Gate",
+        "garden": "Garden",
     }
 
 
@@ -166,10 +166,10 @@ def test_camera_health_alerts_once_after_delay_and_on_recovery() -> None:
     health.update("gate", False, start + timedelta(seconds=300))
     health.update("gate", False, start + timedelta(seconds=900))
     (offline,) = queued(alerts)
-    assert "Outside Gate camera is not sending video since 4:30 PM" in offline.data["text"]
+    assert "Front Gate camera is not sending video since 4:30 PM" in offline.data["text"]
     health.update("gate", True, start + timedelta(seconds=960))
     (online,) = queued(alerts)
-    assert "Outside Gate camera is back" in online.data["text"]
+    assert "Front Gate camera is back" in online.data["text"]
 
 
 def test_short_outages_are_silent() -> None:
