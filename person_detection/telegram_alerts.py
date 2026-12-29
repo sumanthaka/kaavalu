@@ -55,7 +55,7 @@ def alert_timezone(name: str) -> timezone:
 
 
 def parse_camera_names(raw: str) -> dict[str, str]:
-    """Parse `gate=Outside Gate|sitout=Outside Sitout` into a mapping."""
+    """Parse `gate=Front Gate|garden=Back Garden` into a mapping."""
     names: dict[str, str] = {}
     for item in raw.split("|"):
         if "=" in item:

@@ -37,7 +37,7 @@ func env(key, fallback string) string {
 }
 
 // parseCameraList reads CAMERAS, the camera list shared with the detector:
-// "id:channel:name|..." e.g. "gate:4:Outside Gate|sitout:3:Sitout".
+// "id:channel:name|..." e.g. "gate:1:Front Gate|garden:2:Garden".
 func parseCameraList(raw string) []Camera {
 	var cams []Camera
 	for _, item := range strings.Split(raw, "|") {
@@ -60,7 +60,7 @@ func parseCameraList(raw string) []Camera {
 	return cams
 }
 
-// parseCameras reads the older CAMERA_CHANNELS (gate=4|backroad=1) and CAMERA_NAMES (gate=Outside Gate|...).
+// parseCameras reads the older CAMERA_CHANNELS (gate=1|driveway=2) and CAMERA_NAMES (gate=Front Gate|...).
 func parseCameras(channels, names string) []Camera {
 	nameOf := map[string]string{}
 	for _, item := range strings.Split(names, "|") {
@@ -261,7 +261,7 @@ func main() {
 		cams = parseCameras(os.Getenv("CAMERA_CHANNELS"), os.Getenv("CAMERA_NAMES"))
 	}
 	if len(cams) == 0 {
-		log.Fatal("CAMERAS must be set, e.g. CAMERAS=gate:4:Outside Gate|sitout:3:Sitout")
+		log.Fatal("CAMERAS must be set, e.g. CAMERAS=gate:1:Front Gate|garden:2:Garden")
 	}
 	nvr := NewNVR(os.Getenv("NVR_HOST"), os.Getenv("NVR_ONVIF_USERNAME"), os.Getenv("NVR_ONVIF_PASSWORD"))
 	if nvr.Host == "" || nvr.User == "" || nvr.Pass == "" {

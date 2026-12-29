@@ -37,6 +37,10 @@ place in the Compose tree:
 - NVR login, Telegram token and chat ID live only in `.env`.
 - The app asks for the server's address at setup; nothing about a network is
   built into the APK. Examples use `100.x.y.z` and `192.168.1.50`.
+- The repo is public. Never copy anything from a real setup into code, comments,
+  tests, docs, commit messages or pull requests: camera names and channels, network
+  addresses, host names, chat names, logs or camera pictures. Example cameras are
+  always `gate:1:Front Gate|garden:2:Garden`.
 - The release signing key and its password stay outside git (`signing.*` in
   `app/android/local.properties`). Losing the key means every device must
   uninstall and set up again. CI signs releases from the `KAAVALU_KEYSTORE`
