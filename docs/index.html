@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaavalu: Telegram alerts and a family app for your home NVR</title>
+<meta name="description" content="Open source, self-hosted alerts for the NVR you already have. Get a Telegram photo when a person or vehicle shows up, and watch recordings in an Android app.">
+<link rel="canonical" href="https://sumanthaka.github.io/kaavalu/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kaavalu">
+<meta property="og:url" content="https://sumanthaka.github.io/kaavalu/">
+<meta property="og:title" content="Kaavalu: Telegram alerts and a family app for your home NVR">
+<meta property="og:description" content="Open source, self-hosted alerts for the NVR you already have. Get a Telegram photo when a person or vehicle shows up, and watch recordings in an Android app.">
+<meta property="og:image" content="https://sumanthaka.github.io/kaavalu/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Kaavalu: a house whose camera notices a person at the front gate">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#8fd0f5">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="baloo.woff2" as="font" type="font/woff2" crossorigin>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Kaavalu",
+  "alternateName": "ಕಾವಲು",
+  "url": "https://sumanthaka.github.io/kaavalu/",
+  "image": "https://sumanthaka.github.io/kaavalu/share.png",
+  "description": "Open source, self-hosted alerts for the NVR you already have. Get a Telegram photo when a person or vehicle shows up, and watch recordings in an Android app.",
+  "applicationCategory": "SecurityApplication",
+  "operatingSystem": "Linux, Android 8 or newer",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+  "downloadUrl": "https://github.com/sumanthaka/kaavalu/releases/latest",
+  "sameAs": "https://github.com/sumanthaka/kaavalu"
+}
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <svg class="street" viewBox="0 0 1440 620" preserveAspectRatio="xMaxYMax slice" role="img" aria-label="Illustration: a house with a tiled roof. Its camera notices a person at the front gate.">
+    <defs>
+      <linearGradient id="beam" x1="1" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient>
+      <pattern id="tiles" width="26" height="18" patternUnits="userSpaceOnUse"><path d="M0 0h26v9q0 9-13 9T0 9z" fill="none" stroke="#8d331f" stroke-opacity=".55" stroke-width="2.500"/></pattern>
+    </defs>
+    <g fill="#fff"><path class="cloud" transform="translate(130 -50)" d="M690 176q4-30 36-30 14-30 48-20 26-22 50 6 36-2 38 44z" opacity=".9"/><path d="M1290 96q4-22 28-22 12-22 38-14 22-14 38 6 28 0 30 30z" opacity=".75"/></g>
+    <path d="M0 480q180-90 380-40t390-60 360 10 310-50v300H0z" fill="#a6d3a0"/>
+    <path d="M0 520q220-60 460-20t480-40 500 10v170H0z" fill="#7dbd7b"/>
+    <path d="M1392 340h20v220h-20z" fill="#7a4a2e"/><g fill="#3f8f4d"><circle cx="1396" cy="300" r="78"/><circle cx="1440" cy="250" r="70"/></g><circle cx="1372" cy="272" r="40" fill="#57a55f"/>
+    <circle cx="1000" cy="440" r="54" fill="#57a55f"/>
+
+    <path d="M1076 322h134v222h-134z" fill="#fff4dc"/><path d="M1210 322h134v222h-134z" fill="#f1dfbd"/>
+    <path d="M1076 326v-9l134-103v112z" fill="#fff4dc"/><path d="M1210 214l134 103v9h-134z" fill="#f1dfbd"/>
+    <path d="M1210 192l178 134-14 20-164-122-164 122-14-20z" fill="#cf5b3c"/><path d="M1210 192l178 134-14 20-164-122z" fill="#ad432a"/>
+    <circle cx="1210" cy="288" r="18" fill="#7cb9de"/><path d="M1210 270v36M1192 288h36" stroke="#8a4a2e" stroke-width="4"/>
+    <path d="M1050 420l28-52h264l28 52z" fill="#cf5b3c"/><path d="M1210 368h132l28 52h-160z" fill="#b94c30"/><path d="M1050 420l28-52h264l28 52z" fill="url(#tiles)"/>
+    <path d="M1046 418h328v11h-328z" fill="#8d331f"/><path d="M1076 429h268v14h-268z" fill="#2b1d17" opacity=".14"/>
+    <g fill="#7cb9de" stroke="#8a4a2e" stroke-width="5"><rect x="1100" y="450" width="54" height="48" rx="3"/><rect x="1266" y="450" width="54" height="48" rx="3"/><path d="M1127 450v48M1293 450v48"/></g>
+    <path d="M1182 446h56v98h-56z" fill="#8a4a2e"/><path d="M1190 454h40v36h-40zM1190 498h40v38h-40z" fill="#9c5736"/><circle cx="1230" cy="496" r="4" fill="#ffd9a0"/>
+    <g fill="#a35a38"><path d="M1060 429h15v115h-15zM1160 429h15v115h-15zM1245 429h15v115h-15zM1345 429h15v115h-15z"/></g>
+    <path d="M1150 536h120v12h-120z" fill="#e2c79b"/><path d="M1138 546h144v14h-144z" fill="#cfb185"/>
+
+    <path class="cone" d="M1046 352L742 566h262z" fill="url(#beam)"/>
+    <path d="M1080 350h-16" stroke="#77818c" stroke-width="8"/>
+    <g transform="rotate(-32 1048 350)"><rect x="1014" y="333" width="64" height="32" rx="10" fill="#fff"/><path d="M1014 351h64v4q0 10-10 10h-44q-10 0-10-10z" fill="#ccd5dc"/><circle cx="1022" cy="349" r="9" fill="#23304d"/><circle cx="1066" cy="345" r="4" fill="#e23b2e"/></g>
+
+    <path d="M0 472h748v90H0z" fill="#fbe8c6"/><path d="M0 472h748v14H0z" fill="#2b1d17" opacity=".1"/><path d="M0 458h758v18H0z" fill="#cf5b3c"/>
+    <g stroke="#3a4a5e" stroke-width="7" stroke-linecap="round"><path d="M800 446v108M824 446v108M848 446v108M796 466h56M796 534h56M950 446v108M974 446v108M946 466h40M946 534h40"/></g>
+    <path d="M744 420h44v140h-44zM988 420h44v140h-44z" fill="#f6dcb0"/><path d="M774 420h14v140h-14zM1018 420h14v140h-14z" fill="#e2c291"/><path d="M736 404h60v18h-60zM980 404h60v18h-60z" fill="#cf5b3c"/>
+    <path d="M0 556h1440v64H0z" fill="#e0bf8f"/><path d="M0 556h1440v7H0z" fill="#c9a472"/>
+    <g fill="#3f8f4d"><path d="M520 460q8-54 46-52 8-28 42-16 34-10 42 30 24 6 20 38z"/><path d="M1376 560q0-44 32-46 36-6 46 46z"/><path d="M60 460q6-40 38-38 10-22 36-12 28-4 32 50z"/></g>
+    <g fill="#e23b2e"><circle cx="556" cy="430" r="7"/><circle cx="604" cy="414" r="7"/><circle cx="640" cy="440" r="7"/><circle cx="1402" cy="538" r="6"/><circle cx="1426" cy="530" r="6"/><circle cx="102" cy="440" r="6"/><circle cx="136" cy="430" r="6"/></g>
+
+    <ellipse cx="897" cy="563" rx="40" ry="6" fill="#2b1d17" opacity=".2"/>
+    <g class="walker"><path class="leg" d="M876 508h17v52h-17z" fill="#23304d"/><path class="leg two" d="M901 508h17v52h-17z" fill="#2f3f63"/><path d="M868 482q0-32 29-32t29 32v36h-58z" fill="#2f7fd0"/><path d="M914 458q12 8 12 24v36h-14z" fill="#2569b0"/><circle cx="897" cy="426" r="18" fill="#a86c4a"/><path d="M879 424q0-20 18-20t18 18q-10 2-16-6-8 8-20 8z" fill="#2b1d17"/></g>
+    <g class="detect"><path d="M846 424v-28h26M922 396h26v28M948 550v22h-26M872 572h-26v-22" fill="none" stroke="#f08a00" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><rect x="843" y="354" width="86" height="31" rx="8" fill="#f08a00"/><text x="886" y="376" text-anchor="middle" fill="#2b1d17" font-size="18" font-weight="600">person</text></g>
+  </svg>
+
+  <nav class="wrap top" aria-label="Main">
+    <a class="name" href="./"><img src="icon.png" alt="" width="40" height="40">Kaavalu</a>
+    <span><a href="#setup">Setup</a><a href="https://github.com/sumanthaka/kaavalu">GitHub</a></span>
+  </nav>
+  <div class="wrap hello">
+    <h1>Kaavalu</h1>
+    <p>Kaavalu (<span lang="kn">ಕಾವಲು</span>) means “guard” in Kannada. I built it for my own home: alerts and a simple family app, on top of the CCTV recorder (NVR) we already had. It’s open source and self-hosted, so you can run it too.</p>
+  </div>
+</header>
+
+<main>
+  <section class="wrap wall" aria-label="What it does">
+    <article class="cam tall">
+      <svg viewBox="50 14 380 546" role="img" aria-label="Illustration: a phone showing a Telegram alert with a photo of a person at the front gate and a Watch recording button">
+        <path d="M80 560V74q0-42 42-42h236q42 0 42 42v486z" fill="#23304d"/><path d="M93 560V76q0-31 31-31h232q31 0 31 31v484z" fill="#d4e8f4"/>
+        <path d="M93 76q0-31 31-31h232q31 0 31 31v44H93z" fill="#fff"/><circle cx="128" cy="84" r="18" fill="#cf5b3c"/><path d="M119 90v-8l9-8 9 8v8z" fill="#fff"/><text x="158" y="91" fill="#23304d" font-size="20" font-weight="600">Family</text>
+        <g class="pop"><rect x="106" y="142" width="268" height="344" rx="18" fill="#fff"/>
+          <clipPath id="shot"><rect x="114" y="150" width="252" height="196" rx="12"/></clipPath>
+          <g clip-path="url(#shot)"><path d="M114 150h252v196H114z" fill="#bfe3f7"/><path d="M114 264q70-40 130-14t122-14v110H114z" fill="#7dbd7b"/><path d="M114 312h252v34H114z" fill="#e0bf8f"/>
+            <path d="M114 246h50v70h-50zM316 246h50v70h-50z" fill="#fbe8c6"/><path d="M114 238h56v11h-56zM310 238h56v11h-56z" fill="#cf5b3c"/>
+            <path d="M178 260v54M192 260v54M288 260v54M302 260v54M174 272h22M284 272h22" stroke="#3a4a5e" stroke-width="5" stroke-linecap="round"/>
+            <path d="M229 298h10v30h-10zM243 298h10v30h-10z" fill="#23304d"/><path d="M223 278q0-20 18-20t18 20v24h-36z" fill="#2f7fd0"/><circle cx="241" cy="243" r="12" fill="#a86c4a"/><path d="M229 242q0-13 12-13t12 12q-7 1-11-4-5 5-13 5z" fill="#2b1d17"/>
+            <rect x="211" y="221" width="60" height="114" rx="4" fill="none" stroke="#f08a00" stroke-width="4"/></g>
+          <text x="118" y="378" fill="#23304d" font-size="20" font-weight="600">1 person at Front Gate</text><text x="118" y="402" fill="#5a6680" font-size="16">6:42 PM</text>
+          <rect x="114" y="422" width="252" height="52" rx="12" fill="#dcecfa"/><path d="M156 439l15 9-15 9z" fill="#1f5f9f"/><text x="182" y="455" fill="#1f5f9f" font-size="19" font-weight="600">Watch recording</text></g>
+      </svg>
+      <div><h2>Telegram is the doorbell</h2><p>Kaavalu detects people and vehicles, and sends your family’s group a photo. Parked vehicles are left out. Tap <b>Watch recording</b>, and the app opens at that moment.</p></div>
+    </article>
+
+    <article class="cam app">
+      <svg viewBox="0 0 640 330" role="img" aria-label="Illustration: the Kaavalu app playing back four cameras together, with detections marked on the timeline and a Save clip button">
+        <path d="M40 330V46q0-24 24-24h512q24 0 24 24v284z" fill="#0e1116"/>
+        <svg x="58" y="40" width="258" height="104"><rect width="258" height="104" rx="10" fill="#bfe3f7"/><path d="M0 70h258v24a10 10 0 0 1-10 10H10a10 10 0 0 1-10-10z" fill="#e0bf8f"/><path d="M0 40h56v38H0zM202 40h56v38h-56z" fill="#fbe8c6"/><path d="M0 34h62v9H0zM196 34h62v9h-62z" fill="#cf5b3c"/><circle cx="129" cy="40" r="9" fill="#a86c4a"/><path d="M115 68q0-16 14-16t14 16v22h-28z" fill="#2f7fd0"/><rect x="104" y="25" width="50" height="70" rx="4" fill="none" stroke="#f08a00" stroke-width="3.500"/><rect x="8" y="8" width="84" height="24" rx="6" fill="#0e1116"/><text x="50" y="25" text-anchor="middle" fill="#fff" font-size="14">Front Gate</text></svg>
+        <svg x="324" y="40" width="258" height="104"><rect width="258" height="104" rx="10" fill="#bfe3f7"/><path d="M0 74q60-20 130-6t128-8v34a10 10 0 0 1-10 10H10a10 10 0 0 1-10-10z" fill="#7dbd7b"/><path d="M186 50h8v36h-8z" fill="#7a4a2e"/><circle cx="190" cy="40" r="25" fill="#3f8f4d"/><path d="M76 88q0-24 20-24 24-4 26 24z" fill="#3f8f4d"/><circle cx="92" cy="76" r="4" fill="#e23b2e"/><circle cx="106" cy="80" r="4" fill="#e23b2e"/><rect x="8" y="8" width="66" height="24" rx="6" fill="#0e1116"/><text x="41" y="25" text-anchor="middle" fill="#fff" font-size="14">Garden</text></svg>
+        <svg x="58" y="152" width="258" height="104"><rect width="258" height="104" rx="10" fill="#f1dfbd"/><path d="M0 76h258v18a10 10 0 0 1-10 10H10a10 10 0 0 1-10-10z" fill="#b9b4a8"/><path d="M72 84V66q0-6 8-8l18-4 14-16h44l18 18 16 4q6 2 6 8v16z" fill="#d9483b"/><path d="M110 55l9-11h15v11zM140 44h11l10 11h-21z" fill="#23304d"/><g fill="#23304d"><circle cx="101" cy="85" r="11"/><circle cx="168" cy="85" r="11"/></g><rect x="8" y="8" width="78" height="24" rx="6" fill="#0e1116"/><text x="47" y="25" text-anchor="middle" fill="#fff" font-size="14">Driveway</text></svg>
+        <svg x="324" y="152" width="258" height="104"><rect width="258" height="104" rx="10" fill="#fff4dc"/><path d="M0 86h258v8a10 10 0 0 1-10 10H10a10 10 0 0 1-10-10z" fill="#cfb185"/><rect x="104" y="22" width="52" height="66" fill="#8a4a2e"/><circle cx="146" cy="56" r="3.500" fill="#ffd9a0"/><rect x="186" y="34" width="40" height="30" fill="#7cb9de" stroke="#8a4a2e" stroke-width="4"/><rect x="8" y="8" width="58" height="24" rx="6" fill="#0e1116"/><text x="37" y="25" text-anchor="middle" fill="#fff" font-size="14">Porch</text></svg>
+        <path d="M62 294h366" stroke="#3a4352" stroke-width="10" stroke-linecap="round"/><path d="M132 294h24M250 294h36M372 294h14" stroke="#ffa726" stroke-width="10" stroke-linecap="round"/><path d="M190 294h22" stroke="#42a5f5" stroke-width="10" stroke-linecap="round"/>
+        <path class="playhead" d="M268 274v40" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+        <rect x="460" y="270" width="122" height="46" rx="12" fill="#4fc3f7"/><text x="521" y="299" fill="#00141f" font-size="18" font-weight="600" text-anchor="middle">Save clip</text>
+      </svg>
+      <div><h2>One app for the whole family</h2><p>Watch your cameras live on Android, or play them all back in sync. The timeline marks when someone came by. Save the part you need and share it. It works away from home too, with no VPN app to switch on.</p></div>
+    </article>
+
+    <article class="cam breaks">
+      <svg viewBox="0 0 640 262" role="img" aria-label="Illustration: two messages. Garden has not been recording since 2:10 PM. Garden is recording again.">
+        <g class="pop"><path d="M58 16h344q20 0 20 20v68q0 20-20 20H72l-34 24V36q0-20 20-20z" fill="#fff"/><circle cx="86" cy="70" r="23" fill="#e23b2e"/><path d="M86 58v14M86 82v.5" stroke="#fff" stroke-width="6" stroke-linecap="round"/><text x="126" y="63" fill="#23304d" font-size="25" font-weight="600">Garden has not been</text><text x="126" y="93" fill="#23304d" font-size="25" font-weight="600">recording since 2:10 PM.</text></g>
+        <g class="pop late"><path d="M212 148h370q20 0 20 20v38q0 20-20 20H226l-34 24v-82q0-20 20-20z" fill="#fff"/><circle cx="240" cy="187" r="23" fill="#3f8f4d"/><path d="M229 188l8 8 15-17" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><text x="280" y="195" fill="#23304d" font-size="25" font-weight="600">Garden is recording again.</text></g>
+      </svg>
+      <div><h2>It says when something breaks</h2><p>A camera can stop recording for weeks before anyone notices. You get one message when that happens, and one when it’s fixed. Kaavalu also watches the recorder, the disk and itself.</p></div>
+    </article>
+  </section>
+
+  <section class="path">
+    <div class="wrap">
+      <h2>It all runs at home</h2>
+      <p>Your recorder keeps recording as before. There is no camera company’s cloud in between.</p>
+      <div class="flow">
+        <div class="home">
+          <figure><svg viewBox="0 0 160 110" aria-hidden="true"><rect x="12" y="40" width="136" height="54" rx="8" fill="#23304d"/><circle cx="34" cy="58" r="6" fill="#7dbd7b"/><circle cx="53" cy="58" r="6" fill="#ffa726"/><path d="M76 58h56" stroke="#7cb9de" stroke-width="6" stroke-linecap="round"/><path d="M12 74h136" stroke="#3a4a6e" stroke-width="3"/><path d="M28 94h16v6H28zM116 94h16v6h-16z" fill="#23304d"/></svg><figcaption><b>Your NVR</b>Records the cameras, as before.</figcaption></figure>
+          <i class="line"></i>
+          <figure><svg viewBox="0 0 160 110" aria-hidden="true"><rect x="30" y="10" width="100" height="72" rx="8" fill="#23304d"/><rect x="38" y="18" width="84" height="56" rx="3" fill="#bfe3f7"/><path d="M64 34v-7h9M87 27h9v7M96 58v7h-9M73 65h-9v-7" fill="none" stroke="#f08a00" stroke-width="4" stroke-linecap="round"/><circle cx="80" cy="39" r="5.500" fill="#a86c4a"/><path d="M71 58q0-11 9-11t9 11z" fill="#2f7fd0"/><path d="M12 84h136l-9 14H21z" fill="#77818c"/></svg><figcaption><b>An old laptop</b>Spots people and vehicles. No graphics card needed.</figcaption></figure>
+        </div>
+        <i class="line away"><span>Tailscale, encrypted</span></i>
+        <figure class="phones"><svg viewBox="0 0 160 110" aria-hidden="true"><rect x="26" y="14" width="50" height="88" rx="9" fill="#23304d"/><rect x="32" y="22" width="38" height="70" rx="3" fill="#0e1116"/><rect x="35" y="27" width="32" height="20" rx="2" fill="#bfe3f7"/><rect x="35" y="51" width="32" height="20" rx="2" fill="#7dbd7b"/><rect x="86" y="6" width="50" height="88" rx="9" fill="#fff"/><rect x="92" y="14" width="38" height="70" rx="3" fill="#0e1116"/><rect x="95" y="19" width="32" height="20" rx="2" fill="#f1dfbd"/><rect x="95" y="43" width="32" height="20" rx="2" fill="#ffa726"/></svg><figcaption><b>Your family’s phones</b>Live view and recordings, from anywhere.</figcaption></figure>
+      </div>
+      <p>If you turn alerts on, their photos go through Telegram. Kaavalu itself keeps only the time, the camera and what was seen.</p>
+    </div>
+  </section>
+
+  <section class="setup" id="setup">
+    <div class="wrap">
+      <h2>Set it up</h2>
+      <ol>
+        <li>
+          <h3>On a Linux computer that stays on, run</h3>
+          <div class="command"><code id="command" tabindex="0">curl -fsSL https://sumanthaka.github.io/kaavalu/install.sh | bash</code><button type="button" id="copy" aria-live="polite">Copy</button></div>
+          <p>It checks your recorder, finds the cameras and starts everything. If Docker or Tailscale is missing, it asks before installing it. You can <a href="install.sh">read the script</a> first.</p>
+        </li>
+        <li>
+          <h3>On each phone, install the app</h3>
+          <p><a href="https://github.com/sumanthaka/kaavalu/releases/latest/download/kaavalu.apk">Download kaavalu.apk</a>, then enter the server address and setup key. The <a href="https://github.com/sumanthaka/kaavalu#setup">README</a> explains both, and what to lock down before other people use the app.</p>
+        </li>
+      </ol>
+      <h3 class="need">What you need</h3>
+      <dl>
+        <div><dt>A Dahua-style NVR</dt><dd>With HTTPS on. Many brands sell these under their own name, and setup checks yours. For another kind, <a href="https://github.com/sumanthaka/kaavalu/blob/main/docs/developing.md#other-nvr-brands">open an issue or a pull request</a>.</dd></div>
+        <div><dt>A Linux computer</dt><dd>On the same network as the NVR. An old laptop is fine.</dd></div>
+        <div><dt>Android phones</dt><dd>Android 8 or newer. There is no iPhone app.</dd></div>
+        <div><dt>A Tailscale account</dt><dd>And Telegram, if you want alerts.</dd></div>
+      </dl>
+      <p>No recorder yet? <a href="https://frigate.video">Frigate</a> does the recording too, and is a better fit.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="links"><a href="https://github.com/sumanthaka/kaavalu">Code on GitHub</a><a href="https://github.com/sumanthaka/kaavalu/issues">Report a problem</a></p>
+    <p>Free software under the GNU AGPL v3. Everything pictured here is drawn, not from a real camera.</p>
+  </div>
+</footer>
+<script>
+  const seen = new IntersectionObserver((all) => all.forEach((e) => e.target.classList.toggle("live", e.isIntersecting)), { threshold: .3 });
+  document.querySelectorAll(".street, .cam").forEach((art) => seen.observe(art));
+
+  const button = document.getElementById("copy");
+  button.addEventListener("click", async () => {
+    const command = document.getElementById("command");
+    try {
+      await navigator.clipboard.writeText(command.textContent);
+      button.textContent = "Copied";
+    } catch {
+      getSelection().selectAllChildren(command);
+      button.textContent = "Selected";
+    }
+    setTimeout(() => { button.textContent = "Copy"; }, 2000);
+  });
+</script>
+</body>
+</html>
