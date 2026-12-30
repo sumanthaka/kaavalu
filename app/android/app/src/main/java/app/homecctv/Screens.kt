@@ -85,6 +85,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.SkipNext
@@ -898,7 +899,7 @@ fun Timeline(playing: Instant, events: List<Detection>, earliest: Instant?, onJu
             for (e in events) {
                 val x = xOf(e.time.epochSecond)
                 if (x in -4f..w + 4f) {
-                    drawLine(if (e.isPerson) Brand.Person else Brand.Vehicle, Offset(x, barTop + 22f), Offset(x, barBottom - 6f), 5f)
+                    drawLine(e.color, Offset(x, barTop + 22f), Offset(x, barBottom - 6f), 5f)
                 }
             }
             // Fixed playhead.
@@ -924,6 +925,8 @@ fun Timeline(playing: Instant, events: List<Detection>, earliest: Instant?, onJu
             Box(Modifier.size(10.dp).background(Brand.Person, CircleShape)); Text("  Person", color = Brand.TextMuted, fontSize = 13.sp)
             Spacer(Modifier.width(16.dp))
             Box(Modifier.size(10.dp).background(Brand.Vehicle, CircleShape)); Text("  Vehicle", color = Brand.TextMuted, fontSize = 13.sp)
+            Spacer(Modifier.width(16.dp))
+            Box(Modifier.size(10.dp).background(Brand.Animal, CircleShape)); Text("  Animal", color = Brand.TextMuted, fontSize = 13.sp)
         }
     }
 }
@@ -943,7 +946,7 @@ fun EventsScreen(cameras: List<Camera>, onOpen: (Camera, Instant) -> Unit) {
     }
     val names = cameras.associate { it.id to it.name }
     Column(Modifier.fillMaxSize().widthIn(max = 900.dp)) {
-        ScreenHeader("Events", "People and vehicles the cameras noticed")
+        ScreenHeader("Events", "People, vehicles and animals the cameras noticed")
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text("All cameras") },
@@ -1068,13 +1071,24 @@ private fun Message(text: String) {
     }
 }
 
+private val Detection.color get() = when {
+    isPerson -> Brand.Person
+    isAnimal -> Brand.Animal
+    else -> Brand.Vehicle
+}
+
+private val Detection.icon get() = when {
+    isPerson -> Icons.AutoMirrored.Filled.DirectionsWalk
+    isAnimal -> Icons.Default.Pets
+    else -> Icons.Default.DirectionsCar
+}
+
 @Composable
 private fun EventCard(e: Detection, cameraName: String, onClick: () -> Unit) {
-    val color = if (e.isPerson) Brand.Person else Brand.Vehicle
     Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(46.dp).background(color.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
-                Icon(if (e.isPerson) Icons.AutoMirrored.Filled.DirectionsWalk else Icons.Default.DirectionsCar, null, tint = color)
+            Box(Modifier.size(46.dp).background(e.color.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
+                Icon(e.icon, null, tint = e.color)
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {

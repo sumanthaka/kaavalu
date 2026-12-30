@@ -75,8 +75,11 @@ object Tailnet {
 
 data class Camera(val id: String, val name: String)
 
+private val ANIMALS = setOf("bird", "cat", "dog", "horse", "sheep", "cow", "elephant", "bear", "zebra", "giraffe")
+
 data class Detection(val time: Instant, val camera: String, val objectClass: String) {
     val isPerson get() = objectClass == "person"
+    val isAnimal get() = objectClass in ANIMALS
     val label get() = if (isPerson) "Person" else objectClass.replaceFirstChar { it.uppercase() }
     val emoji get() = when (objectClass) {
         "person" -> "🚶"
