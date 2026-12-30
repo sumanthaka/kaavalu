@@ -19,6 +19,7 @@ object Brand {
     val Live = Color(0xFFE53935)
     val Person = Color(0xFFFFA726)
     val Vehicle = Color(0xFF42A5F5)
+    val Animal = Color(0xFF66BB6A)
     val TextMuted = Color(0xFF9AA4B2)
 }
 
